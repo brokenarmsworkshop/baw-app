@@ -1,0 +1,15 @@
+{
+  "name": "BAW Studio",
+  "short_name": "BAW",
+  "description": "Outil de l'atelier Broken Arms Workshop : capture, fiche PUB, stock en direct.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "lang": "fr",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

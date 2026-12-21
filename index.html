@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BAW Studio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1a1a2e">
+<style>
+:root{--red:#e63946;--navy:#1a1a2e;--bg:#0f0f14;--card:#1c1c26;--line:#2c2c3a;--txt:#e8e8f0;--mut:#9a9ab0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt);padding:16px;max-width:900px;margin:0 auto}
+h1{font-size:1.3rem;margin-bottom:4px}
+h1 span{color:var(--red)}
+.sub{color:var(--mut);font-size:.8rem;margin-bottom:12px}
+.banner{border:1px solid var(--red);background:#2a1218;color:#f4a4ab;padding:8px 10px;border-radius:8px;font-size:.75rem;margin-bottom:12px;display:none}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+nav button{background:none;border:none;color:var(--mut);padding:8px 12px;font-weight:600;font-size:.85rem;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+nav button.on{color:#fff;border-bottom-color:var(--red)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:.68rem;font-weight:700;color:var(--mut);text-transform:uppercase;margin:10px 0 4px}
+input[type=text],input[type=password],textarea{width:100%;background:#12121a;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:.9rem}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{border:1px solid var(--line);background:#262633;color:var(--txt);padding:8px 14px;border-radius:8px;font-weight:600;font-size:.85rem;cursor:pointer}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.chip{border:1px solid var(--line);background:none;color:var(--mut);padding:4px 10px;border-radius:99px;font-size:.72rem;cursor:pointer;margin:2px}
+.chip.on{color:#fff;border-color:#fff;font-weight:700}
+textarea{resize:vertical}
+pre{white-space:pre-wrap;font-family:inherit;font-size:.8rem;background:#12121a;border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px;max-height:400px;overflow:auto}
+footer{color:#666;font-size:.65rem;margin-top:16px}
+.ok{color:#2a9d8f}.err{color:#e76f51}
+a{color:#7fb4d6}
+</style>
+</head>
+<body>
+<h1>BAW <span>Studio</span></h1>
+<div class="sub">Application de l'atelier. Miroir Drive : <a href="https://docs.google.com/document/d/1XEHYs3ch4zQ5wlZ8abAclhmKk1KkejSxSA8cVXO0tSY/edit?usp=drivesdk" target="_blank">Stock de publications</a></div>
+<div class="banner" id="banner">Mode téléphone : capturez et classez vite (« À classer » au besoin). La fiche part dans l'INBOX Drive ; la session finalise dans Git.</div>
+<nav>
+<button data-t="cap" class="on">Capturer</button>
+<button data-t="stock">Stock (direct)</button>
+<button data-t="regl">Réglages</button>
+</nav>
+<section id="s-cap">
+<div class="card">
+<label>Média : photo, caméra ou vidéo</label>
+<div class="btns">
+<label class="btn">📁 Bibliothèque<input type="file" accept="image/*" hidden id="f-lib"></label>
+<label class="btn">📷 Caméra<input type="file" accept="image/*" capture="environment" hidden id="f-cam"></label>
+<label class="btn">🎥 Vidéo<input type="file" accept="video/*" hidden id="f-vid"></label>
+</div>
+<div id="media"></div>
+<label>Nom de la pièce / projet</label><input type="text" id="p-titre" placeholder="Ex. Arche PU Decor 08…">
+<label>Constat réel (une ligne)</label><textarea id="p-constat" rows="2" placeholder="Ex. 4 h d'impression, finition propre."></textarea>
+<label>Prochaine étape (optionnel)</label><input type="text" id="p-etape" placeholder="Ex. sous-couche ce week-end">
+<label>Univers</label><div id="chips-u"></div>
+<label>Gamme</label><div id="chips-g"></div>
+<label>Type</label><div id="chips-t"></div>
+<label>Échelle</label><div id="chips-e"></div>
+<label>Jeux (plusieurs)</label><div id="chips-j"></div>
+<label>Visuel généré avec IA</label>
+<div class="btns"><span class="chip" id="chip-ia">Balise IA</span></div>
+<div class="btns"><button class="btn red" onclick="generer()">Générer la fiche PUB</button></div>
+<pre id="sortie" hidden></pre>
+<div class="btns">
+<button class="btn" id="btn-copy" onclick="copierFiche()" hidden>Copier la fiche</button>
+<button class="btn" id="btn-dl" onclick="telechargerFiche()" hidden>Télécharger la fiche (.md)</button>
+</div>
+<p class="sub" style="margin-top:10px">La fiche et le média partent dans l'INBOX Drive (ou la conversation) ; la session finalise sur la trame et committe dans le stock Git.</p>
+</div>
+</section>
+<section id="s-stock" hidden>
+<div class="card">
+<div class="sub" id="stock-info">Vue en direct du stock Git. Optionnelle : jeton lecture seule (Réglages). Sans jeton, le miroir Drive ci-dessus reste la fenêtre partagée.</div>
+<div class="btns"><button class="btn" onclick="chargerStock()">Recharger</button></div>
+<pre id="stock-view">—</pre>
+</div>
+</section>
+<section id="s-regl" hidden>
+<div class="card">
+<label>Jeton GitHub lecture seule (optionnel, fine-grained, dépôt baw-com, Contents: Read only)</label>
+<input type="password" id="pat" placeholder="github_pat_… (lecture seule)">
+<div class="btns"><button class="btn red" onclick="savePat()">Enregistrer localement</button></div>
+<p class="sub" style="margin-top:10px">Ce jeton ne permet AUCUNE écriture. L'écriture dans Git est réservée à la session. Création : github.com → Settings → Developer settings → Fine-grained tokens → Contents: Read only, dépôt baw-com. Jamais dans le dépôt.</p>
+<p id="pat-état" class="sub"></p>
+</div>
+</section>
+<footer>BAW signe tout · mesuré réel uniquement, jamais de survente · visuels générés balisés IA · texte versionné dans baw-com/40_SOCIAL · médias sur le Drive.</footer>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+const AX={
+u:[['À classer','#9d9d9d'],['Fantasy','#2d6a4f'],['Sci-Fi','#1d3557'],['Contemporain','#6d6875'],['Transverse','#e63946']],
+g:[['À classer','#9d9d9d'],['PU Decor','#bc6c25'],['SF Wall / SF Tile','#0aa6b7'],['CDS Cargo Dropship','#4361ee'],['MOP Corridors','#7209b7'],['FROSTGUARD','#48cae4'],['Antigone Miniatures','#9b2226'],['Série partenaire','#606c38'],['Hors gamme','#adb5bd']],
+t:[['À classer','#9d9d9d'],['Produit','#b08968'],['Coulisses','#495057'],['Tutoriel','#e9c46a'],['Événement','#b5179e'],['Projet en cours','#2a9d8f']],
+e:[['À classer','#9d9d9d'],['15 mm','#8d99ae'],['20 mm (triky)','#a8dadc'],['28 mm','#457b9d'],['32 mm','#1d3557'],['Sans échelle','#adb5bd']],
+j:[['HeroQuest'],['Frostgrave'],['Space Hulk'],['D&D'],['Pathfinder'],['Grimdark Future'],['Dungeon Tales FR'],['Hold On'],['sans jeu spécifique']]};
+const sel={u:'À classer',g:'À classer',t:'Coulisses',e:'À classer',j:[]};
+let fiche='',mediaName=null;
+if(window.innerWidth<700){document.getElementById('banner').style.display='block'}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');['cap','stock','regl'].forEach(t=>document.getElementById('s-'+t).hidden=(b.dataset.t!==t))});
+function chips(id,ax,multi){const c=document.getElementById(id);c.innerHTML='';AX[ax].forEach(([lb,col])=>{const b=document.createElement('button');b.className='chip'+((multi?sel[ax].includes(lb):sel[ax]===lb)?' on':'');b.textContent=lb;b.onclick=()=>{if(multi){const i=sel[ax].indexOf(lb);i>=0?sel[ax].splice(i,1):sel[ax].push(lb)}else{sel[ax]=lb}chips(id,ax,multi)};if(!multi&&sel[ax]===lb){b.style.background=col}c.appendChild(b)})}
+chips('chips-u','u');chips('chips-g','g');chips('chips-t','t');chips('chips-e','e');chips('chips-j','j',true);
+document.getElementById('chip-ia').onclick=function(){this.classList.toggle('on')};
+function mediaIn(e){const f=e.target.files&&e.target.files[0];if(!f)return;mediaName=f.name;const d=document.getElementById('media');d.innerHTML='';if(f.type.startsWith('video')){const v=document.createElement('video');v.controls=true;v.src=URL.createObjectURL(f);v.style.width='100%';v.style.borderRadius='8px';d.appendChild(v)}else{const i=document.createElement('img');i.src=URL.createObjectURL(f);i.style.width='100%';i.style.borderRadius='8px';d.appendChild(i)}}
+['f-lib','f-cam','f-vid'].forEach(id=>document.getElementById(id).onchange=mediaIn);
+function generer(){const t=document.getElementById('p-titre').value,c=document.getElementById('p-constat').value,et=document.getElementById('p-etape').value,ia=document.getElementById('chip-ia').classList.contains('on');const jeux=sel.j.length?sel.j.join(', '):'sans jeu spécifique';fiche='## PUB — '+(t||'sans titre')+' ('+new Date().toLocaleDateString('fr-FR')+') — À FINALISER PAR LA SESSION\n'+(mediaName?'Visuel : '+mediaName+' (à déposer dans l INBOX Drive)\n':'')+((t?'**'+t+'** — ':'')+'coulisses de l atelier.\n'+(c?c+'\n':'')+(et?'Prochaine étape : '+et+'\n':'')+'\nÉtiquettes : '+sel.u+' / '+sel.g+' / '+jeux+' / '+sel.t+' / '+sel.e+(ia?'\nVisuel généré avec IA.':''));const s=document.getElementById('sortie');s.hidden=false;s.textContent=fiche;document.getElementById('btn-copy').hidden=false;document.getElementById('btn-dl').hidden=false}
+function copierFiche(){navigator.clipboard.writeText(fiche)}
+function telechargerFiche(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([fiche],{type:'text/markdown'}));a.download='baw-pub-'+Date.now()+'.md';a.click()}
+function getPat(){return localStorage.getItem('baw_pat_ro')||''}
+function savePat(){localStorage.setItem('baw_pat_ro',document.getElementById('pat').value.trim());document.getElementById('pat-état').innerHTML='<span class=ok>Jeton lecture seule enregistré.</span>'}
+if(getPat())document.getElementById('pat-état').textContent='Un jeton lecture seule est déjà enregistré localement.';
+async function chargerStock(){if(!getPat()){document.getElementById('stock-view').innerHTML='<span class=err>Jeton lecture seule requis (Réglages), ou ouvrez le miroir Drive en haut.</span>';return}try{const r=await fetch('https://api.github.com/repos/brokenarmsworkshop/baw-com/contents/40_SOCIAL/STOCK-PUBLICATIONS.md?ref=main',{headers:{Authorization:'Bearer '+getPat(),Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error('GitHub '+r.status);const d=await r.json();document.getElementById('stock-view').textContent=atob(d.content.replace(/\n/g,''));document.getElementById('stock-info').textContent='Stock Git chargé (40_SOCIAL, branche main).'}catch(e){document.getElementById('stock-view').innerHTML='<span class=err>'+e.message+'</span>'}}
+</script>
+</body>
+</html>
