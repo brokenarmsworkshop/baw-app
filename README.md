@@ -1,8 +1,9 @@
 # BAW Studio — application installable (PWA)
 
-Outil seul, public : aucune donnée, aucun secret. Le jeton lecture
-seule éventuel reste dans le navigateur de l'appareil. Source
-versionnée dans baw-com/50_TOOL/baw-app (dépôt privé).
+Outil seul, public : aucune donnée, aucun secret. Les jetons GitHub et
+Drive sont conservés dans `sessionStorage` et effacés à la fermeture de
+l’onglet. Les anciens jetons `localStorage` sont purgés au démarrage.
+Source versionnée dans baw-com/50_TOOL/baw-app (dépôt privé).
 
 ## Installer sur Android
 Ouvrir https://brokenarmsworkshop.github.io/baw-app/ dans Chrome →
@@ -16,3 +17,8 @@ barre d'adresse.
 ## Déploiement
 Automatique à chaque push sur main (workflow Pages). Pages doit
 être activé une fois : Réglages → Pages → Source : GitHub Actions.
+
+## Tests
+
+Avec Node.js 18 ou supérieur : `npm test`. Les tests de régression
+n’utilisent aucune dépendance externe.
