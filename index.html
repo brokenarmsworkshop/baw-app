@@ -36,7 +36,7 @@ a{color:#7fb4d6}
 </head>
 <body>
 <h1>BAW <span>Studio</span></h1>
-<div class="sub">v1.5.17 — nommage normalisé · lot · Drive — Application de l'atelier. Miroir Drive : <a href="https://docs.google.com/document/d/1XEHYs3ch4zQ5wlZ8abAclhmKk1KkejSxSA8cVXO0tSY/edit?usp=drivesdk" target="_blank">Stock de publications</a></div>
+<div class="sub">v1.5.18 — nommage normalisé · lot · Drive — Application de l'atelier. Miroir Drive : <a href="https://docs.google.com/document/d/1XEHYs3ch4zQ5wlZ8abAclhmKk1KkejSxSA8cVXO0tSY/edit?usp=drivesdk" target="_blank">Stock de publications</a></div>
 <div class="banner" id="banner">Mode téléphone : capturez et classez vite (« À classer » au besoin). La fiche part dans l'INBOX Drive ; la session finalise dans Git.</div>
 <nav>
 <button data-t="cap" class="on">Capturer</button>
@@ -120,9 +120,24 @@ a{color:#7fb4d6}
 <p class="sub" style="margin-top:10px">Le compte-rendu (date, appareil, observation) part vers l'atelier par le canal de votre choix : partage direct ou copier-coller dans un message. Il ne quitte pas le téléphone autrement.</p>
 </div>
 </section>
-<footer>Chaque création est signée Broken Arms Workshop · les chiffres annoncés sont toujours réels et mesurés · les visuels générés par IA sont toujours signalés · textes versionnés dans Git, médias sur le Drive · v1.5.17</footer>
+<footer>Chaque création est signée Broken Arms Workshop · les chiffres annoncés sont toujours réels et mesurés · les visuels générés par IA sont toujours signalés · textes versionnés dans Git, médias sur le Drive · v1.5.18</footer>
 <script>
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',function(m){if(m.data==='baw-reload')location.reload()})}
+if('serviceWorker' in navigator){
+ navigator.serviceWorker.register('sw.js').catch(()=>{});
+ navigator.serviceWorker.addEventListener('message',function(m){
+  if(m.data!=='baw-update'||document.getElementById('btn-update'))return;
+  const banner=document.getElementById('banner');
+  banner.textContent='Nouvelle version disponible. Sauvegardez votre lot avant de recharger.';
+  banner.style.display='block';
+  const button=document.createElement('button');
+  button.id='btn-update';
+  button.className='btn';
+  button.textContent='Recharger';
+  button.onclick=()=>location.reload();
+  banner.appendChild(document.createTextNode(' '));
+  banner.appendChild(button);
+ });
+}
 const EMBAX={
 u:[['À classer','#9d9d9d'],['Fantasy','#2d6a4f'],['Sci-Fi','#1d3557'],['Contemporain','#6d6875'],['Transverse','#e63946']],
 g:[['À classer','#9d9d9d'],['PU Decor','#bc6c25'],['SF Wall / SF Tile','#0aa6b7'],['CDS Cargo Dropship','#4361ee'],['MOP Corridors','#7209b7'],['FROSTGUARD','#48cae4'],['Antigone Miniatures','#9b2226'],['Série partenaire','#606c38'],['Hors gamme','#adb5bd']],
@@ -135,6 +150,8 @@ function slug(s){return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').
 const sel={u:'À classer',g:'À classer',t:'Coulisses',e:'À classer',j:[]};
 let fiche='',lot=[];
 let gTok=null;
+let envoiEnCours=false;
+let montageEnCours=false;
 ['baw_pat_ro','baw_pat_w','baw_gtok','baw_gtok_exp'].forEach(k=>localStorage.removeItem(k));
 if(window.innerWidth<700){document.getElementById('banner').style.display='block'}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');['cap','stock','inbox','regl','obs'].forEach(t=>document.getElementById('s-'+t).hidden=(b.dataset.t!==t))});
@@ -211,13 +228,96 @@ function effacerPatW(){
  document.getElementById('patw').value='';
  document.getElementById('patw-état').textContent='Jeton de synchronisation effacé de cette session.';
 }
-async function monterStock(){const e=document.getElementById('sync-état');const pw=getPatW();if(!pw){e.textContent='Jeton de synchronisation absent (onglet Réglages).';return}if(!fiche){e.textContent='Générez d abord la fiche.';return}e.textContent='Synchronisation en cours…';const H={Authorization:'Bearer '+pw,Accept:'application/vnd.github+json'};try{const rr=await fetch('https://api.github.com/repos/brokenarmsworkshop/baw-com/contents/40_SOCIAL/STOCK-PUBLICATIONS.md?ref=main',{headers:H});if(!rr.ok)throw new Error('Lecture du stock '+rr.status);const d=await rr.json();const bin=atob(d.content.replace(/\n/g,''));const oct=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)oct[i]=bin.charCodeAt(i);let st=new TextDecoder('utf-8').decode(oct);const tit=document.getElementById('p-titre').value||'sans titre';const n=(st.match(/## PUB /g)||[]).length+1;const jeu=sel.j.length?sel.j.join(', '):'sans jeu spécifique';const vis=lot.length===1?'Visuel : '+nomFichier(0)+' (INBOX Drive)':(lot.length>1?'Visuels : lot de '+lot.length+' médias nommés (INBOX Drive)':'');const cn=document.getElementById('p-constat').value||'à compléter en relecture';const ia=document.getElementById('chip-ia').classList.contains('on');const dt=new Date(),p2=x=>String(x).padStart(2,'0');const df=dt.getFullYear()+'-'+p2(dt.getMonth()+1)+'-'+p2(dt.getDate());const pub='\n\n## PUB '+n+' — '+tit+' — À RELIRE — réseaux\n\nPréparée par : atelier depuis l app. Étiquettes : '+sel.u+' / '+sel.g+' / '+jeu+' / '+sel.t+' / '+sel.e+'. '+vis+'\nTexte :\n\n> '+cn+'\n\nBalise : '+(ia?'visuel généré avec IA, relu par BAW.':'visuel atelier (pas IA).')+'\n';const nv=st.replace(/\s*$/,'')+pub;const br='app/pub-'+n+'-'+df;const rf=await fetch('https://api.github.com/repos/brokenarmsworkshop/baw-com/git/ref/heads/main',{headers:H});if(!rf.ok)throw new Error('Lecture branche main '+rf.status);const rj=await rf.json();const cr=await fetch('https://api.github.com/repos/brokenarmsworkshop/baw-com/git/refs',{method:'POST',headers:Object.assign(H,{'Content-Type':'application/json'}),body:JSON.stringify({ref:'refs/heads/'+br,sha:rj.object.sha})});if(!cr.ok)throw new Error('Création branche '+cr.status);const by=new TextEncoder().encode(nv);let b2='';by.forEach(b=>b2+=String.fromCharCode(b));const pu=await fetch('https://api.github.com/repos/brokenarmsworkshop/baw-com/contents/40_SOCIAL/STOCK-PUBLICATIONS.md',{method:'PUT',headers:Object.assign(H,{'Content-Type':'application/json'}),body:JSON.stringify({message:'Montée depuis l app : PUB '+n+' — '+slug(tit)+' ('+df+')',content:btoa(b2),branch:br,sha:d.sha})});if(!pu.ok)throw new Error('Écriture '+pu.status);const pr=await fetch('https://api.github.com/repos/brokenarmsworkshop/baw-com/pulls',{method:'POST',headers:Object.assign(H,{'Content-Type':'application/json'}),body:JSON.stringify({title:'Montée app : PUB '+n+' — '+slug(tit)+' ('+df+')',head:br,base:'main',body:'Ouverte depuis l application BAW Studio, sur appel. État À RELIRE. Fusion uniquement sur accord explicite.'})});if(!pr.ok)throw new Error('Ouverture PR '+pr.status);const pj=await pr.json();e.textContent='PR ouverte ✓ — ';
-const linkPR=document.createElement('a');
-linkPR.href=pj.html_url;
-linkPR.target='_blank';
-linkPR.rel='noopener noreferrer';
-linkPR.textContent='relire et fusionner';
-e.appendChild(linkPR);}catch(err){e.textContent=(err.message||String(err))}}
+async function monterStock(){
+ const e=document.getElementById('sync-état'),btn=document.getElementById('btn-sync');
+ if(montageEnCours){e.textContent='Synchronisation déjà en cours.';return}
+ const pw=getPatW();
+ if(!pw){e.textContent='Jeton de synchronisation absent (onglet Réglages).';return}
+ if(!fiche){e.textContent='Générez d abord la fiche.';return}
+ montageEnCours=true;
+ if(btn)btn.disabled=true;
+ e.textContent='Synchronisation en cours…';
+ const H={Authorization:'Bearer '+pw,Accept:'application/vnd.github+json'};
+ const api=async(url,opt={})=>{
+  const options=Object.assign({},opt);
+  options.headers=Object.assign({},H,opt.headers||{});
+  const r=await fetch(url,options);
+  let data={};
+  try{data=await r.json()}catch(err){}
+  return {r,data};
+ };
+ try{
+  const hash=await sha256Contenu(new Blob([fiche],{type:'text/markdown'}));
+  const rf=await api('https://api.github.com/repos/brokenarmsworkshop/baw-com/git/ref/heads/main');
+  if(!rf.r.ok)throw new Error('Lecture branche main '+rf.r.status);
+  const baseSha=rf.data.object.sha;
+  const rr=await api('https://api.github.com/repos/brokenarmsworkshop/baw-com/contents/40_SOCIAL/STOCK-PUBLICATIONS.md?ref='+encodeURIComponent(baseSha));
+  if(!rr.r.ok)throw new Error('Lecture du stock '+rr.r.status);
+  const d=rr.data,st=decoderGit(d.content),tit=titreSur(document.getElementById('p-titre').value);
+  const n=(st.match(/## PUB /g)||[]).length+1,jeu=titreSur(sel.j.length?sel.j.join(', '):'sans jeu spécifique');
+  const vis=lot.length===1?'Visuel : '+nomFichier(0)+' (INBOX Drive)':(lot.length>1?'Visuels : lot de '+lot.length+' médias nommés (INBOX Drive)':'');
+  const cn=citationSur(document.getElementById('p-constat').value||'à compléter en relecture');
+  const ia=document.getElementById('chip-ia').classList.contains('on'),dt=new Date(),p2=x=>String(x).padStart(2,'0');
+  const df=dt.getFullYear()+'-'+p2(dt.getMonth()+1)+'-'+p2(dt.getDate());
+  let pending=null;
+  try{pending=JSON.parse(sessionStorage.getItem('baw_pub_pending')||'null')}catch(err){}
+  const br=pending&&pending.hash===hash&&pending.br?pending.br:'app/pub-'+n+'-'+df+'-'+identifiantMontage();
+  sessionStorage.setItem('baw_pub_pending',JSON.stringify({hash,br}));
+  const pub='\n\n## PUB '+n+' — '+tit+' — À RELIRE — réseaux\n\nPréparée par : atelier depuis l app. Étiquettes : '+sel.u+' / '+sel.g+' / '+jeu+' / '+sel.t+' / '+sel.e+'. '+vis+'\nTexte :\n\n'+cn+'\n\nBalise : '+(ia?'visuel généré par IA, relu par BAW.':'visuel atelier (pas IA).')+'\n';
+  const nv=st.replace(/\s*$/,'')+pub,branchEncoded=encodeURIComponent(br);
+  const brCheck=await api('https://api.github.com/repos/brokenarmsworkshop/baw-com/git/ref/heads/'+branchEncoded);
+  let fileSha=d.sha;
+  if(brCheck.r.ok){
+   const existing=await api('https://api.github.com/repos/brokenarmsworkshop/baw-com/contents/40_SOCIAL/STOCK-PUBLICATIONS.md?ref='+branchEncoded);
+   if(!existing.r.ok)throw new Error('Lecture fichier branche '+existing.r.status);
+   fileSha=existing.data.sha;
+  }else if(brCheck.r.status===404){
+   const cr=await api('https://api.github.com/repos/brokenarmsworkshop/baw-com/git/refs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ref:'refs/heads/'+br,sha:baseSha})});
+   if(!cr.r.ok)throw new Error('Création branche '+cr.r.status);
+  }else throw new Error('Lecture branche '+brCheck.r.status);
+  const pu=await api('https://api.github.com/repos/brokenarmsworkshop/baw-com/contents/40_SOCIAL/STOCK-PUBLICATIONS.md',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Montée depuis l app : PUB '+n+' — '+slug(tit)+' ('+df+')',content:encoderGit(nv),branch:br,sha:fileSha})});
+  if(!pu.r.ok)throw new Error('Écriture '+pu.r.status);
+  let pr=await api('https://api.github.com/repos/brokenarmsworkshop/baw-com/pulls',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:'Montée app : PUB '+n+' — '+slug(tit)+' ('+df+')',head:br,base:'main',body:'Ouverte depuis l application BAW Studio, sur appel. État À RELIRE. Fusion uniquement sur accord explicite.'})}),pj=pr.data;
+  if(!pr.r.ok&&pr.r.status===422){
+   const existing=await api('https://api.github.com/repos/brokenarmsworkshop/baw-com/pulls?head='+encodeURIComponent('brokenarmsworkshop:'+br)+'&base=main&state=open');
+   if(existing.r.ok&&Array.isArray(existing.data)&&existing.data.length){pr=existing;pj=existing.data[0]}
+  }
+  if(!pr.r.ok)throw new Error('Ouverture PR '+pr.r.status);
+  sessionStorage.removeItem('baw_pub_pending');
+  e.textContent='PR ouverte ✓ — ';
+  const link=document.createElement('a');
+  link.href=pj.html_url;
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  link.textContent='relire et fusionner';
+  e.appendChild(link);
+ }catch(err){e.textContent=(err.message||String(err))+' — réessayez : la même fiche réutilisera la branche de reprise.'}
+ finally{montageEnCours=false;if(btn)btn.disabled=false}
+}
+function texteSur(v,max=5000){
+ return String(v||'').replace(/\r\n?/g,'\n').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,'').slice(0,max);
+}
+function titreSur(v){
+ return texteSur(v,160).replace(/[#<>\[\]`|_~*]/g,'').replace(/\s*\n\s*/g,' ').trim()||'sans titre';
+}
+function citationSur(v){
+ return texteSur(v,5000).split('\n').map(l=>'> '+l).join('\n');
+}
+function identifiantMontage(){
+ return crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+}
+function decoderGit(content){
+ const bin=atob(content.replace(/\n/g,'')),oct=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)oct[i]=bin.charCodeAt(i);
+ return new TextDecoder('utf-8').decode(oct);
+}
+function encoderGit(texte){
+ const bytes=new TextEncoder().encode(texte);
+ let binary='';
+ for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
+ return btoa(binary);
+}
+
 let inboxGalerie=true;let inboxFichiers=[];let inboxVignettes={};
 async function vignetteDrive(x){if(inboxVignettes[x.name])return inboxVignettes[x.name];let u=null;if(x.thumbnailLink){try{const th=await fetch(x.thumbnailLink,{headers:{Authorization:'Bearer '+gTok}});if(th.ok){u=URL.createObjectURL(await th.blob())}}catch(e){}}if(!u){try{const m=await fetch('https://www.googleapis.com/drive/v3/files/'+x.id+'?alt=media',{headers:{Authorization:'Bearer '+gTok}});if(m.ok){u=URL.createObjectURL(await m.blob())}}catch(e){}}if(u)inboxVignettes[x.name]=u;return u}
 async function voirInbox(){
@@ -227,10 +327,7 @@ async function voirInbox(){
  n.textContent='Lecture de l’INBOX en cours…';
  e.textContent='';
  try{
-  const idD=await idDossier();
-  const q=String.fromCharCode(39)+idD+String.fromCharCode(39)+' in parents and trashed=false';
-  const r=await reqG('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent(q)+'&fields=files(id,name,modifiedTime,thumbnailLink,appProperties,mimeType)&pageSize=100');
-  const f=r.files||[];
+  const f=await listerInbox();
   inboxFichiers=f;
   f.sort((a,b)=>a.modifiedTime<b.modifiedTime?-1:1);
   const medias=f.filter(x=>x.name.slice(-3)!=='.md'),nbF=f.length-medias.length;
@@ -276,42 +373,116 @@ async function connecterG(){const cf=document.getElementById('gcid').value.trim(
 async function reqG(url,opt){opt=opt||{};opt.headers=Object.assign(opt.headers||{},{'Authorization':'Bearer '+gTok});const r=await fetch(url,opt);if(!r.ok)throw new Error('Drive '+r.status);return r.json()}
 async function sousDossier(nom,parent){const q=await reqG('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent('name=\''+nom+'\' and mimeType=\'application/vnd.google-apps.folder\' and trashed=false'+(parent?' and \''+parent+'\' in parents':''))+'&fields=files(id,name)');if(q.files&&q.files.length)return q.files[0].id;const c=await reqG('https://www.googleapis.com/drive/v3/files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nom,mimeType:'application/vnd.google-apps.folder',parents:parent?[parent]:undefined})});return c.id}
 async function idDossier(){let fol=localStorage.getItem('baw_folder');if(fol)return fol;const baw=await sousDossier('BAW',null);const inbox=await sousDossier('INBOX',baw);localStorage.setItem('baw_folder',inbox);return inbox}
-async function uploadFichier(nom,mime,contenu,idD,orig,taille){const meta=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name',{method:'POST',headers:{'Authorization':'Bearer '+gTok,'Content-Type':'application/json','X-Upload-Content-Type':mime},body:JSON.stringify({name:nom,parents:[idD],appProperties:orig?{o:orig,s:String(taille||0)}:undefined})});if(!meta.ok)throw new Error('Session Drive '+meta.status);const loc=meta.headers.get('Location');if(!loc)throw new Error('Session Drive introuvable');const up=await fetch(loc,{method:'PUT',headers:{'Content-Type':mime},body:contenu});if(!up.ok)throw new Error('Envoi '+up.status);return up.json()}
-async function listerInbox(){const idD=await idDossier();const q=String.fromCharCode(39)+idD+String.fromCharCode(39)+' in parents and trashed=false';const r=await reqG('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent(q)+'&fields=files(name,appProperties)&pageSize=200');return r.files||[]}
+async function uploadFichier(nom,mime,contenu,idD,proprietes){
+ const meta=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name',{method:'POST',headers:{'Authorization':'Bearer '+gTok,'Content-Type':'application/json','X-Upload-Content-Type':mime},body:JSON.stringify({name:nom,parents:[idD],appProperties:proprietes||undefined})});
+ if(!meta.ok)throw new Error('Session Drive '+meta.status);
+ const loc=meta.headers.get('Location');
+ if(!loc)throw new Error('Session Drive introuvable');
+ const up=await fetch(loc,{method:'PUT',headers:{'Content-Type':mime},body:contenu});
+ if(!up.ok)throw new Error('Envoi '+up.status);
+ return up.json();
+}
+async function listerInbox(idD){
+ idD=idD||await idDossier();
+ const q=String.fromCharCode(39)+idD+String.fromCharCode(39)+' in parents and trashed=false';
+ const base='https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent(q)+'&fields=nextPageToken,files(id,name,modifiedTime,thumbnailLink,appProperties,mimeType,size,md5Checksum)&pageSize=200';
+ const fichiers=[];
+ let token='';
+ do{
+  const r=await reqG(base+(token?'&pageToken='+encodeURIComponent(token):''));
+  fichiers.push(...(r.files||[]));
+  token=r.nextPageToken||'';
+ }while(token);
+ return fichiers;
+}
+async function sha256Contenu(contenu){
+ const tampon=await contenu.arrayBuffer();
+ const empreinte=await crypto.subtle.digest('SHA-256',tampon);
+ return [...new Uint8Array(empreinte)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function correspondContenu(x,empreinte){
+ const props=x.appProperties||{};
+ if(props.sha)return props.sha===empreinte;
+ if(!x.id)return false;
+ const r=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(x.id)+'?alt=media',{headers:{Authorization:'Bearer '+gTok}});
+ if(!r.ok)throw new Error('Lecture de '+(x.name||x.id)+' : Drive '+r.status);
+ return await sha256Contenu(await r.blob())===empreinte;
+}
+function nomVersionFiche(base,existants,date=new Date()){
+ const noms=new Set(existants.map(x=>x.name));
+ if(!noms.has(base))return base;
+ const radical=base.slice(0,-3),p=n=>String(n).padStart(2,'0');
+ const stamp=''+date.getFullYear()+p(date.getMonth()+1)+p(date.getDate())+'-'+p(date.getHours())+p(date.getMinutes())+p(date.getSeconds());
+ let candidate=radical+'-'+stamp+'.md',compteur=2;
+ while(noms.has(candidate)){candidate=radical+'-'+stamp+'-'+compteur+'.md';compteur++}
+ return candidate;
+}
+async function preparerMedia(lot,existants){
+ const plans=[];
+ for(let i=0;i<lot.length;i++){
+  const f=lot[i].f,empreinte=await sha256Contenu(f);
+  let dup=existants.find(x=>x.appProperties&&x.appProperties.sha===empreinte);
+  if(!dup){
+   const candidats=existants.filter(x=>!(x.appProperties&&x.appProperties.sha)&&x.appProperties&&x.appProperties.o===f.name&&x.appProperties.s===String(f.size));
+   for(const x of candidats){
+    if(await correspondContenu(x,empreinte)){dup=x;break}
+   }
+  }
+  plans.push({i,empreinte,dup});
+ }
+ return plans;
+}
+async function preparerFiche(fiche,existants){
+ if(!fiche)return null;
+ const blob=new Blob([fiche],{type:'text/markdown'}),empreinte=await sha256Contenu(blob);
+ if(existants.some(x=>x.appProperties&&x.appProperties.sha===empreinte))return {ignore:true};
+ const base='fiche-'+slug(document.getElementById('p-titre').value||'sans-titre')+'.md',radical=base.slice(0,-3);
+ const candidats=existants.filter(x=>!(x.appProperties&&x.appProperties.sha)&&(x.name===base||x.name.startsWith(radical+'-')));
+ for(const x of candidats){
+  if(await correspondContenu(x,empreinte))return {ignore:true};
+ }
+ return {ignore:false,blob,empreinte,nom:nomVersionFiche(base,existants),proprietes:{o:'fiche',s:String(blob.size),sha:empreinte}};
+}
 async function envoyerDrive(){
- const e=document.getElementById('drive-etat');
+ const e=document.getElementById('drive-etat'),btn=document.getElementById('btn-drive');
+ if(envoiEnCours){e.textContent='Envoi déjà en cours.';return}
  if(!gTok){e.textContent='Connectez d’abord le Drive (onglet Réglages).';return}
  if(!lot.length&&!fiche){e.textContent='Générez d’abord la fiche ou choisissez des médias.';return}
+ envoiEnCours=true;
+ if(btn)btn.disabled=true;
  e.textContent='Envoi en cours…';
  try{
   const idD=await idDossier();
   let existants;
-  try{existants=await listerInbox()}catch(err){e.textContent='INBOX illisible — aucun envoi effectué : '+(err.message||err);return}
+  try{existants=await listerInbox(idD)}catch(err){e.textContent='INBOX illisible — aucun envoi effectué : '+(err.message||err);return}
+  let plans,planFiche;
+  try{
+   plans=await preparerMedia(lot,existants);
+   planFiche=await preparerFiche(fiche,existants);
+  }catch(err){e.textContent='Préparation impossible — aucun envoi effectué : '+(err.message||err);return}
   let attendus=0,reussis=0,ignores=0;
   const echecs=[];
-  for(let i=0;i<lot.length;i++){
-   const dup=existants.find(x=>x.appProperties&&x.appProperties.o===lot[i].f.name&&x.appProperties.s===String(lot[i].f.size));
-   if(dup){ignores++;lot[i].stat='ignoré';continue}
+  for(const plan of plans){
+   const i=plan.i,f=lot[i].f;
+   if(plan.dup){ignores++;lot[i].stat='ignoré';continue}
    attendus++;
+   const nom=nomFichier(i),proprietes={o:f.name,s:String(f.size),sha:plan.empreinte};
    try{
-    await uploadFichier(nomFichier(i),lot[i].f.type||'application/octet-stream',lot[i].f,idD,lot[i].f.name,lot[i].f.size);
+    const recu=await uploadFichier(nom,f.type||'application/octet-stream',f,idD,proprietes);
     reussis++;
     lot[i].stat='envoyé';
+    existants.push({id:recu&&recu.id,name:nom,appProperties:proprietes});
     e.textContent='Envoi : '+reussis+'/'+attendus+' élément(s) traité(s)…';
-   }catch(err){lot[i].stat='échec';echecs.push(nomFichier(i)+' : '+(err.message||err))}
+   }catch(err){lot[i].stat='échec';echecs.push(nom+' : '+(err.message||err))}
   }
-  if(fiche){
+  if(planFiche&&planFiche.ignore){ignores++}
+  if(planFiche&&!planFiche.ignore){
    attendus++;
-   let nomF='fiche-'+slug(document.getElementById('p-titre').value||'sans-titre')+'.md';
-   const ficheDeja=existants.some(x=>x.name===nomF);
-   if(ficheDeja){
-    const dh=new Date(),p2b=z=>String(z).padStart(2,'0');
-    nomF='fiche-'+slug(document.getElementById('p-titre').value||'sans-titre')+'-'+p2b(dh.getHours())+p2b(dh.getMinutes())+'.md';
-   }
    try{
-    await uploadFichier(nomF,'text/markdown',new Blob([fiche],{type:'text/markdown'}),idD);
+    const recu=await uploadFichier(planFiche.nom,'text/markdown',planFiche.blob,idD,planFiche.proprietes);
     reussis++;
-   }catch(err){echecs.push(nomF+' : '+(err.message||err))}
+    existants.push({id:recu&&recu.id,name:planFiche.nom,appProperties:planFiche.proprietes});
+   }catch(err){echecs.push(planFiche.nom+' : '+(err.message||err))}
   }
   const succes=echecs.length===0&&reussis===attendus;
   let message;
@@ -357,7 +528,9 @@ async function envoyerDrive(){
    rp.appendChild(w);
   }
  }catch(err){e.textContent=(err.message||String(err))+' — envoi interrompu. Vérifiez l’INBOX avant toute nouvelle tentative.'}
+ finally{envoiEnCours=false;if(btn)btn.disabled=false}
 }
+
 </script>
 </body>
 </html>
