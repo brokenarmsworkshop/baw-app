@@ -36,7 +36,7 @@ a{color:#7fb4d6}
 </head>
 <body>
 <h1>BAW <span>Studio</span></h1>
-<div class="sub">Application de l'atelier. Miroir Drive : <a href="https://docs.google.com/document/d/1XEHYs3ch4zQ5wlZ8abAclhmKk1KkejSxSA8cVXO0tSY/edit?usp=drivesdk" target="_blank">Stock de publications</a></div>
+<div class="sub">v1.4.0 — nommage normalisé · lot · Drive — Application de l'atelier. Miroir Drive : <a href="https://docs.google.com/document/d/1XEHYs3ch4zQ5wlZ8abAclhmKk1KkejSxSA8cVXO0tSY/edit?usp=drivesdk" target="_blank">Stock de publications</a></div>
 <div class="banner" id="banner">Mode téléphone : capturez et classez vite (« À classer » au besoin). La fiche part dans l'INBOX Drive ; la session finalise dans Git.</div>
 <nav>
 <button data-t="cap" class="on">Capturer</button>
@@ -110,9 +110,9 @@ a{color:#7fb4d6}
 <p class="sub" style="margin-top:10px">Le compte-rendu (date, appareil, observation) part vers l'atelier par le canal de votre choix : partage direct ou copier-coller dans un message. Il ne quitte pas le téléphone autrement.</p>
 </div>
 </section>
-<footer>BAW signe tout · mesuré réel uniquement, jamais de survente · visuels générés balisés IA · texte versionné dans baw-com/40_SOCIAL · médias sur le Drive.</footer>
+<footer>BAW signe tout · v1.4.0 · mesuré réel uniquement, jamais de survente · visuels générés balisés IA · texte versionné dans baw-com/40_SOCIAL · médias sur le Drive.</footer>
 <script>
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',function(m){if(m.data==='baw-reload')location.reload()})}
 const EMBAX={
 u:[['À classer','#9d9d9d'],['Fantasy','#2d6a4f'],['Sci-Fi','#1d3557'],['Contemporain','#6d6875'],['Transverse','#e63946']],
 g:[['À classer','#9d9d9d'],['PU Decor','#bc6c25'],['SF Wall / SF Tile','#0aa6b7'],['CDS Cargo Dropship','#4361ee'],['MOP Corridors','#7209b7'],['FROSTGUARD','#48cae4'],['Antigone Miniatures','#9b2226'],['Série partenaire','#606c38'],['Hors gamme','#adb5bd']],
