@@ -61,12 +61,14 @@ a{color:#7fb4d6}
 <label>Échelle</label><div id="chips-e"></div>
 <label>Jeux (plusieurs)</label><div id="chips-j"></div>
 <label>Visuel généré avec IA</label>
-<div class="btns"><span class="chip" id="chip-ia">Balise IA</span></div>
+<div class="btns"><span class="chip" id="chip-ia">Balise IA</span><span class="chip" id="chip-suppr">🗑 À supprimer</span></div>
+<label>Nom de fichier normalisé (aperçu live)</label><pre id="nom-vue" style="margin-top:4px;max-height:80px"></pre>
 <div class="btns"><button class="btn red" onclick="generer()">Générer la fiche PUB</button></div>
 <pre id="sortie" hidden></pre>
 <div class="btns">
 <button class="btn" id="btn-copy" onclick="copierFiche()" hidden>Copier la fiche</button>
 <button class="btn" id="btn-dl" onclick="telechargerFiche()" hidden>Télécharger la fiche (.md)</button>
+<button class="btn" id="btn-media" onclick="telechargerMediaNomme()" hidden>⬇️ Télécharger le média RENOMMÉ</button>
 </div>
 <p class="sub" style="margin-top:10px">La fiche et le média partent dans l'INBOX Drive (ou la conversation) ; la session finalise sur la trame et committe dans le stock Git.</p>
 </div>
@@ -101,14 +103,20 @@ a{color:#7fb4d6}
 <footer>BAW signe tout · mesuré réel uniquement, jamais de survente · visuels générés balisés IA · texte versionné dans baw-com/40_SOCIAL · médias sur le Drive.</footer>
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-const AX={
+const EMBAX={
 u:[['À classer','#9d9d9d'],['Fantasy','#2d6a4f'],['Sci-Fi','#1d3557'],['Contemporain','#6d6875'],['Transverse','#e63946']],
 g:[['À classer','#9d9d9d'],['PU Decor','#bc6c25'],['SF Wall / SF Tile','#0aa6b7'],['CDS Cargo Dropship','#4361ee'],['MOP Corridors','#7209b7'],['FROSTGUARD','#48cae4'],['Antigone Miniatures','#9b2226'],['Série partenaire','#606c38'],['Hors gamme','#adb5bd']],
 t:[['À classer','#9d9d9d'],['Produit','#b08968'],['Coulisses','#495057'],['Tutoriel','#e9c46a'],['Événement','#b5179e'],['Projet en cours','#2a9d8f']],
 e:[['À classer','#9d9d9d'],['15 mm','#8d99ae'],['20 mm (triky)','#a8dadc'],['28 mm','#457b9d'],['32 mm','#1d3557'],['Sans échelle','#adb5bd']],
 j:[['HeroQuest'],['Frostgrave'],['Space Hulk'],['D&D'],['Pathfinder'],['Grimdark Future'],['Dungeon Tales FR'],['Hold On'],['sans jeu spécifique']]};
+let AX=EMBAX,LIENS={};
+fetch('referentiel.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.axes){AX=j.axes;LIENS=j.liens||{};chips('chips-u','u');chips('chips-g','g');chips('chips-t','t');chips('chips-e','e');chips('chips-j','j',true);majNom()}}).catch(()=>{});
+function slug(s){return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')}
+function extMedia(){return mediaKind==='video'?'mp4':'jpg'}
+function nomFichier(){const ignore=v=>!v||v.startsWith('À classer')||v.startsWith('sans jeu')||v.startsWith('Sans échelle');const ordre=[sel.j.length&&!ignore(sel.j[0])?sel.j[0]:'',!ignore(sel.e)?sel.e:'',!ignore(sel.u)?sel.u:'',!ignore(sel.g)?sel.g:'',!ignore(sel.t)?sel.t:''];const axes=ordre.filter(Boolean).map(slug);const t=slug(document.getElementById('p-titre').value)||'sans-titre';const d=new Date(),p=n=>String(n).padStart(2,'0');const date=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());const sup=document.getElementById('chip-suppr').classList.contains('on');const kind=mediaKind==='video'?'video':'photo';return axes.join('_')+'_'+kind+'_'+t+'_'+date+(sup?'_asupprimer':'')+'.'+extMedia()}
+function majNom(){const nv=document.getElementById('nom-vue');if(nv)nv.textContent=nomFichier()}
 const sel={u:'À classer',g:'À classer',t:'Coulisses',e:'À classer',j:[]};
-let fiche='',mediaName=null;
+let fiche='',mediaName=null,mediaFile=null,mediaKind='photo';
 if(window.innerWidth<700){document.getElementById('banner').style.display='block'}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');['cap','stock','regl','obs'].forEach(t=>document.getElementById('s-'+t).hidden=(b.dataset.t!==t))});
 function compteRenduObs(){const q=document.getElementById('obs-qui');if(q&&q.value.trim())localStorage.setItem('baw_testeur',q.value.trim());const qui=(localStorage.getItem('baw_testeur')||'non précisé');const txt=(document.getElementById('obs-txt').value||'').trim();if(!txt)return '';const d=new Date();const p=n=>String(n).padStart(2,'0');return 'OBSERVATION TEST — BAW Studio\n'+'Testeur : '+qui+'\n'+'Date : '+p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())+'\n'+'Appareil : '+navigator.userAgent.slice(0,140)+'\n\n'+txt}
@@ -118,10 +126,13 @@ document.getElementById('obs-partager').onclick=function(){const r=compteRenduOb
 function chips(id,ax,multi){const c=document.getElementById(id);c.innerHTML='';AX[ax].forEach(([lb,col])=>{const b=document.createElement('button');b.className='chip'+((multi?sel[ax].includes(lb):sel[ax]===lb)?' on':'');b.textContent=lb;b.onclick=()=>{if(multi){const i=sel[ax].indexOf(lb);i>=0?sel[ax].splice(i,1):sel[ax].push(lb)}else{sel[ax]=lb}chips(id,ax,multi)};if(!multi&&sel[ax]===lb){b.style.background=col}c.appendChild(b)})}
 chips('chips-u','u');chips('chips-g','g');chips('chips-t','t');chips('chips-e','e');chips('chips-j','j',true);
 document.getElementById('chip-ia').onclick=function(){this.classList.toggle('on')};
-function mediaIn(e){const f=e.target.files&&e.target.files[0];if(!f)return;mediaName=f.name;const d=document.getElementById('media');d.innerHTML='';if(f.type.startsWith('video')){const v=document.createElement('video');v.controls=true;v.src=URL.createObjectURL(f);v.style.width='100%';v.style.borderRadius='8px';d.appendChild(v)}else{const i=document.createElement('img');i.src=URL.createObjectURL(f);i.style.width='100%';i.style.borderRadius='8px';d.appendChild(i)}}
+document.getElementById('chip-suppr').onclick=function(){this.classList.toggle('on');majNom()};
+document.getElementById('p-titre').addEventListener('input',majNom);
+function mediaIn(e){const f=e.target.files&&e.target.files[0];if(!f)return;mediaName=f.name;mediaFile=f;mediaKind=(e.target.id==='f-vid'||f.type.startsWith('video'))?'video':'photo';majNom();document.getElementById('btn-media').hidden=false;const d=document.getElementById('media');d.innerHTML='';if(f.type.startsWith('video')){const v=document.createElement('video');v.controls=true;v.src=URL.createObjectURL(f);v.style.width='100%';v.style.borderRadius='8px';d.appendChild(v)}else{const i=document.createElement('img');i.src=URL.createObjectURL(f);i.style.width='100%';i.style.borderRadius='8px';d.appendChild(i)}}
 ['f-lib','f-cam','f-vid'].forEach(id=>document.getElementById(id).onchange=mediaIn);
-function generer(){const t=document.getElementById('p-titre').value,c=document.getElementById('p-constat').value,et=document.getElementById('p-etape').value,ia=document.getElementById('chip-ia').classList.contains('on');const jeux=sel.j.length?sel.j.join(', '):'sans jeu spécifique';fiche='## PUB — '+(t||'sans titre')+' ('+new Date().toLocaleDateString('fr-FR')+') — À FINALISER PAR LA SESSION\n'+(mediaName?'Visuel : '+mediaName+' (à déposer dans l INBOX Drive)\n':'')+((t?'**'+t+'** — ':'')+'coulisses de l atelier.\n'+(c?c+'\n':'')+(et?'Prochaine étape : '+et+'\n':'')+'\nÉtiquettes : '+sel.u+' / '+sel.g+' / '+jeux+' / '+sel.t+' / '+sel.e+(ia?'\nVisuel généré avec IA.':''));const s=document.getElementById('sortie');s.hidden=false;s.textContent=fiche;document.getElementById('btn-copy').hidden=false;document.getElementById('btn-dl').hidden=false}
+function generer(){const t=document.getElementById('p-titre').value,c=document.getElementById('p-constat').value,et=document.getElementById('p-etape').value,ia=document.getElementById('chip-ia').classList.contains('on');const jeux=sel.j.length?sel.j.join(', '):'sans jeu spécifique';fiche='## PUB — '+(t||'sans titre')+' ('+new Date().toLocaleDateString('fr-FR')+') — À FINALISER PAR LA SESSION\n'+(mediaName?'Visuel : '+mediaName+'\nFichier média (nommé) : '+nomFichier()+' (à déposer RENOMMÉ dans l INBOX Drive)\n':'')+((t?'**'+t+'** — ':'')+'coulisses de l atelier.\n'+(c?c+'\n':'')+(et?'Prochaine étape : '+et+'\n':'')+'\nÉtiquettes : '+sel.u+' / '+sel.g+' / '+jeux+' / '+sel.t+' / '+sel.e+(ia?'\nVisuel généré avec IA.':''));const s=document.getElementById('sortie');s.hidden=false;s.textContent=fiche;majNom();document.getElementById('btn-copy').hidden=false;document.getElementById('btn-dl').hidden=false}
 function copierFiche(){navigator.clipboard.writeText(fiche)}
+function telechargerMediaNomme(){if(!mediaFile)return;const a=document.createElement('a');a.href=URL.createObjectURL(mediaFile);a.download=nomFichier();a.click()}
 function telechargerFiche(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([fiche],{type:'text/markdown'}));a.download='baw-pub-'+Date.now()+'.md';a.click()}
 function getPat(){return localStorage.getItem('baw_pat_ro')||''}
 function savePat(){localStorage.setItem('baw_pat_ro',document.getElementById('pat').value.trim());document.getElementById('pat-état').innerHTML='<span class=ok>Jeton lecture seule enregistré.</span>'}

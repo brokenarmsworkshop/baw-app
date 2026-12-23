@@ -1,0 +1,162 @@
+{
+  "$comment": "Référentiel BAW — axes de pastilles et liens (pastilles intelligentes). Versionné ; aucune donnée nominative. L'appli le lit au démarrage (fallback intégré).",
+  "version": 1,
+  "axes": {
+    "u": [
+      [
+        "À classer",
+        "#9d9d9d"
+      ],
+      [
+        "Fantasy",
+        "#2d6a4f"
+      ],
+      [
+        "Sci-Fi",
+        "#1d3557"
+      ],
+      [
+        "Contemporain",
+        "#6d6875"
+      ],
+      [
+        "Transverse",
+        "#e63946"
+      ]
+    ],
+    "g": [
+      [
+        "À classer",
+        "#9d9d9d"
+      ],
+      [
+        "PU Decor",
+        "#bc6c25"
+      ],
+      [
+        "SF Wall / SF Tile",
+        "#0aa6b7"
+      ],
+      [
+        "CDS Cargo Dropship",
+        "#4361ee"
+      ],
+      [
+        "MOP Corridors",
+        "#7209b7"
+      ],
+      [
+        "FROSTGUARD",
+        "#48cae4"
+      ],
+      [
+        "Antigone Miniatures",
+        "#9b2226"
+      ],
+      [
+        "Série partenaire",
+        "#606c38"
+      ],
+      [
+        "Hors gamme",
+        "#adb5bd"
+      ]
+    ],
+    "t": [
+      [
+        "À classer",
+        "#9d9d9d"
+      ],
+      [
+        "Produit",
+        "#b08968"
+      ],
+      [
+        "Coulisses",
+        "#495057"
+      ],
+      [
+        "Tutoriel",
+        "#e9c46a"
+      ],
+      [
+        "Événement",
+        "#b5179e"
+      ],
+      [
+        "Projet en cours",
+        "#2a9d8f"
+      ]
+    ],
+    "e": [
+      [
+        "À classer",
+        "#9d9d9d"
+      ],
+      [
+        "15 mm",
+        "#8d99ae"
+      ],
+      [
+        "20 mm (triky)",
+        "#a8dadc"
+      ],
+      [
+        "28 mm",
+        "#457b9d"
+      ],
+      [
+        "32 mm",
+        "#1d3557"
+      ],
+      [
+        "Sans échelle",
+        "#adb5bd"
+      ]
+    ],
+    "j": [
+      [
+        "HeroQuest"
+      ],
+      [
+        "Frostgrave"
+      ],
+      [
+        "Space Hulk"
+      ],
+      [
+        "D&D"
+      ],
+      [
+        "Pathfinder"
+      ],
+      [
+        "Grimdark Future"
+      ],
+      [
+        "Dungeon Tales FR"
+      ],
+      [
+        "Hold On"
+      ],
+      [
+        "sans jeu spécifique"
+      ]
+    ]
+  },
+  "liens": {
+    "Frostgrave": {
+      "u": "Fantasy",
+      "e": "28 mm"
+    },
+    "HeroQuest": {
+      "u": "Fantasy"
+    },
+    "Space Hulk": {
+      "u": "Sci-Fi"
+    },
+    "Grimdark Future": {
+      "u": "Sci-Fi"
+    }
+  }
+}
