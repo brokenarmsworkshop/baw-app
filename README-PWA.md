@@ -30,6 +30,8 @@ d'accueil) et sur PC (menu Démarrer / bureau), sans magasin d'applis.
   Démarrer.
 
 ## Sécurité
-L'URL publique ne expose QUE l'outil (aucune donnée, aucun secret ; le
-jeton lecture seule éventuel reste dans le navigateur de l'appareil).
-L'écriture Git reste réservée à la session.
+L'URL publique n'expose QUE l'outil (aucune donnée, aucun secret ;
+les jetons GitHub et Drive sont conservés dans `sessionStorage`, jamais
+dans le dépôt, et effacés à la fermeture de l'onglet). Des boutons
+permettent de les effacer manuellement. L'écriture Git reste réservée
+à la session.

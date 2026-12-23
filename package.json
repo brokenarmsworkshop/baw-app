@@ -1,0 +1,12 @@
+{
+  "name": "baw-studio",
+  "version": "1.5.17",
+  "private": true,
+  "description": "Tests de régression de la PWA BAW Studio",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
