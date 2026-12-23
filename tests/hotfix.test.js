@@ -7,21 +7,22 @@ const { webcrypto } = require('node:crypto');
 
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 
 function between(start, end) {
-  const from = html.indexOf(start);
+  const from = app.indexOf(start);
   assert.notEqual(from, -1, `Début introuvable : ${start}`);
-  const to = html.indexOf(end, from);
+  const to = app.indexOf(end, from);
   assert.notEqual(to, -1, `Fin introuvable : ${end}`);
-  return html.slice(from, to);
+  return app.slice(from, to);
 }
 
-const driveSource = between('async function sha256Contenu(', '\n</script>');
+const driveSource = between('async function sha256Contenu(', "\nwindow.addEventListener('pagehide',libererRapportUrls);");
 const listerSource = between('async function listerInbox(', '\nasync function sha256Contenu(');
-const uploadSource = between('async function uploadFichier(', '\nasync function listerInbox(');
+const uploadSource = between('const UPLOAD_CHUNK', '\nasync function listerInbox(');
 const registrationSource = between("if('serviceWorker' in navigator){", '\nconst EMBAX=');
-const voirInboxSource = between('async function voirInbox(){', '\nfunction saveG(){');
+const voirInboxSource = between('let inboxGalerie', '\nfunction saveG(){');
 const patWSource = between('function getPatW(){', '\nasync function monterStock(){');
 const deconnecterSource = between('function deconnecterG(){', '\nasync function connecterG(){');
 const monterSource = between('async function monterStock(){', '\nlet inboxGalerie');
@@ -35,6 +36,8 @@ function element(tag = 'div') {
     textContent: '',
     innerHTML: '',
     className: '',
+    attributes: {},
+    setAttribute(name, value) { this.attributes[name] = String(value); },
     id: '',
     appendChild(child) {
       this.children.push(child);
@@ -123,6 +126,11 @@ function monterHarness(options = {}) {
     lot: [],
     sel: { u: 'U', g: 'G', t: 'T', e: 'E', j: [] },
     nomFichier: () => 'photo.jpg',
+    nomMediaCourant: () => 'photo.jpg',
+    ficheRevision: 0,
+    lotRevision: 0,
+    ficheNoms: [],
+    ficheNomBase: '',
     slug,
     sha256Contenu: async () => options.hash || 'hash-1',
     crypto: { randomUUID: () => 'uid-1' },
@@ -154,6 +162,8 @@ function driveHarness(options = {}) {
     }
   };
   elements['drive-etat'] = status;
+  elements['drive-progress'] = Object.assign(element('progress'), { hidden: true, value: 0 });
+  elements['btn-drive'] = Object.assign(element('button'), { disabled: false });
   elements['p-titre'] = Object.assign(element('input'), { value: 'Test' });
   elements['lot-rapport'] = null;
   const uploads = [];
@@ -183,10 +193,17 @@ function driveHarness(options = {}) {
       return { id: `file-${uploads.length}` };
     },
     nomFichier: () => 'photo.jpg',
+    nomMediaCourant: () => 'photo.jpg',
+    ficheRevision: options.ficheRevision === undefined ? 0 : options.ficheRevision,
+    lotRevision: options.lotRevision || 0,
+    ficheNoms: [],
+    ficheNomBase: '',
+    rapportUrls: [],
     slug,
-    URL: { createObjectURL: () => 'blob:mock' },
+    URL: { createObjectURL: () => 'blob:mock', revokeObjectURL() {} },
     Blob,
     Date: options.Date || Date,
+    window: { addEventListener() {} },
     console
   };
   vm.createContext(context);
@@ -201,13 +218,19 @@ function driveHarness(options = {}) {
   };
 }
 
-function inboxHarness(name) {
+function inboxHarness(name, options = {}) {
   const elements = {
     'inbox-vue': element(),
     'inbox-nb': element(),
-    'inbox-mode': Object.assign(element('input'), { checked: false })
+    'inbox-mode': Object.assign(element('input'), { checked: options.galerie || false })
   };
   const rendered = [];
+  const files = options.files || [{ id: '1', name, modifiedTime: '2026-01-01', mimeType: 'image/jpeg', size: '1' }];
+  const revoked = [];
+  const listeners = {};
+  const fetches = [];
+  let listCalls = 0;
+  let blobId = 0;
   elements['inbox-vue'].appendChild = child => {
     rendered.push(child);
     return child;
@@ -219,16 +242,29 @@ function inboxHarness(name) {
     },
     gTok: 'token',
     idDossier: async () => 'folder',
-    listerInbox: async () => [{ id: '1', name, modifiedTime: '2026-01-01', mimeType: 'image/jpeg' }],
-    inboxFichiers: [],
-    inboxVignettes: {},
-    inboxGalerie: true,
-    window: { open() {} },
+    listerInbox: async () => {
+      listCalls++;
+      if (options.listError) throw options.listError;
+      return files.slice();
+    },
+    window: {
+      open() {},
+      addEventListener: (type, callback) => { listeners[type] = callback; }
+    },
+    URL: {
+      createObjectURL: () => `blob:${++blobId}`,
+      revokeObjectURL: url => { revoked.push(url); }
+    },
+    fetch: async (url, opt) => {
+      fetches.push({ url, opt });
+      if (options.fetch) return options.fetch(url, opt);
+      return { ok: false };
+    },
     console
   };
   vm.createContext(context);
-  vm.runInContext(`${voirInboxSource}\nthis.voirInbox=voirInbox;`, context);
-  return { context, elements, rendered };
+  vm.runInContext(`${voirInboxSource}\nthis.voirInbox=voirInbox;this.renderInbox=renderInbox;this.vignetteDrive=vignetteDrive;this.chargerVignettes=chargerVignettes;this.libererVignettes=libererVignettes;this.inboxEtat=()=>({fichiers:inboxFichiers,vignettes:inboxVignettes,generation:inboxGeneration});`, context);
+  return { context, elements, rendered, files, revoked, listeners, fetches, listCalls: () => listCalls };
 }
 
 test('les icônes PWA sont présentes, valides et cohérentes avec le manifeste', () => {
@@ -253,6 +289,8 @@ test('un seul workflow Pages teste et déploie les assets validés', () => {
   assert.match(workflow, /pull_request:/);
   assert.match(workflow, /npm test/);
   assert.match(workflow, /npm run icons/);
+  assert.match(workflow, /node --check app\.js/);
+  assert.match(workflow, /cp index\.html styles\.css app\.js sw\.js/);
   assert.match(workflow, /path: dist/);
   assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
   assert.doesNotMatch(workflow, /sharp|logo\.png/);
@@ -262,6 +300,12 @@ test('uploadFichier transmet les appProperties SHA-256 à Drive', async () => {
   const calls = [];
   const context = {
     gTok: 'token',
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    Blob,
+    Date,
+    Math,
     fetch: async (url, options) => {
       calls.push({ url, options });
       if (calls.length === 1) {
@@ -319,19 +363,22 @@ test('la mise à jour du service worker ne recharge qu’au clic utilisateur', (
   assert.equal(reloads, 1);
 });
 
-test('les scripts inline et le service worker sont syntaxiquement valides', () => {
-  const inline = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-  new vm.Script(inline);
+test('les scripts applicatif et service worker sont syntaxiquement valides et externalisés', () => {
+  new vm.Script(app);
   new vm.Script(sw);
+  assert.match(html, /<link rel="stylesheet" href="styles\.css">/);
+  assert.match(html, /<script src="app\.js"><\/script>/);
+  assert.doesNotMatch(html, /<style>|<script>/);
+  assert.ok(fs.statSync(path.join(root, 'styles.css')).size > 0);
 });
 
-test('les versions 1.5.18 sont cohérentes', () => {
+test('les versions 1.5.19 sont cohérentes', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.5.18');
-  assert.ok((html.match(/v1\.5\.18/g) || []).length >= 2);
+  assert.equal(pkg.version, '1.5.19');
+  assert.ok((html.match(/v1\.5\.19/g) || []).length >= 2);
   assert.match(sw, /const PREFIX = 'baw-studio-';/);
-  assert.match(sw, /const CACHE = PREFIX \+ 'v1\.5\.18';/);
-  assert.doesNotMatch(html + sw, /v1\.5\.17/);
+  assert.match(sw, /const CACHE = PREFIX \+ 'v1\.5\.19';/);
+  assert.doesNotMatch(html + sw, /v1\.5\.1[78]/);
 });
 
 test('une fiche seule liste INBOX et est envoyée sans ReferenceError', async () => {
@@ -558,6 +605,31 @@ test('un double-clic ne lance pas deux envois Drive', async () => {
   assert.equal(h.context.envoiEnCours, false);
 });
 
+test('un lot modifié après génération bloque l’envoi de la fiche obsolète', async () => {
+  const h = driveHarness({ lot: [media()], ficheRevision: 0, lotRevision: 1 });
+  await h.context.envoyerDrive();
+  assert.equal(h.listCalls(), 0);
+  assert.equal(h.uploads.length, 0);
+  assert.match(h.status(), /régénérez la fiche/);
+  assert.equal(h.context.envoiEnCours, false);
+});
+
+test('la progression Drive est visible pendant un envoi puis masquée', async () => {
+  let observed;
+  const h = driveHarness({
+    lot: [],
+    upload: async (...args) => {
+      args[5]({ charge: 1, total: 2, ratio: 0.5 });
+      observed = { hidden: h.elements['drive-progress'].hidden, value: h.elements['drive-progress'].value };
+      return { id: 'fiche-1' };
+    }
+  });
+  await h.context.envoyerDrive();
+  assert.deepEqual(observed, { hidden: false, value: 50 });
+  assert.equal(h.elements['drive-progress'].hidden, true);
+  assert.equal(h.elements['btn-drive'].disabled, false);
+});
+
 test('un nom Drive hostile est rendu comme texte, pas comme HTML', async () => {
   const payload = '<img src=x onerror=alert(1)>';
   const h = inboxHarness(payload);
@@ -569,6 +641,118 @@ test('un nom Drive hostile est rendu comme texte, pas comme HTML', async () => {
   assert.equal(card.innerHTML, '');
   assert.equal(h.elements['inbox-vue'].innerHTML, '');
   assert.doesNotMatch(h.elements['inbox-nb'].textContent, /sans risque|vider la galerie/);
+});
+
+test('les vignettes Drive sont cachées par ID et non par nom de fichier', async () => {
+  const files = [
+    { id: 'id-a', name: 'meme.jpg', mimeType: 'image/jpeg', thumbnailLink: 'https://thumb.test/a' },
+    { id: 'id-b', name: 'meme.jpg', mimeType: 'image/jpeg', thumbnailLink: 'https://thumb.test/b' }
+  ];
+  const h = inboxHarness('meme.jpg', {
+    files,
+    fetch: async url => ({ ok: true, blob: async () => new Blob([url]) })
+  });
+  const first = await h.context.vignetteDrive(files[0]);
+  const second = await h.context.vignetteDrive(files[1]);
+  const cached = await h.context.vignetteDrive(files[0]);
+  assert.notEqual(first, second);
+  assert.equal(cached, first);
+  assert.equal(h.fetches.length, 2);
+  assert.deepEqual(Object.keys(h.context.inboxEtat().vignettes).sort(), ['id-a', 'id-b']);
+});
+
+test('une grosse vidéo sans vignette ne provoque aucun téléchargement intégral', async () => {
+  const file = { id: 'video', name: 'film.mp4', mimeType: 'video/mp4', size: String(20 * 1024 * 1024) };
+  const h = inboxHarness('film.mp4', { files: [file] });
+  assert.equal(await h.context.vignetteDrive(file), null);
+  assert.equal(h.fetches.length, 0);
+});
+
+test('le toggle galerie/liste réutilise le listing sans nouvel appel réseau', async () => {
+  const h = inboxHarness('photo.jpg');
+  await h.context.voirInbox();
+  assert.equal(h.listCalls(), 1);
+  h.elements['inbox-mode'].checked = true;
+  await h.context.renderInbox();
+  h.elements['inbox-mode'].checked = false;
+  await h.context.renderInbox();
+  assert.equal(h.listCalls(), 1);
+  assert.equal(h.context.inboxEtat().fichiers.length, 1);
+});
+
+test('les URL des vignettes sont révoquées au pagehide et au rafraîchissement', async () => {
+  const file = { id: 'image', name: 'photo.jpg', mimeType: 'image/jpeg', thumbnailLink: 'https://thumb.test/image' };
+  const h = inboxHarness('photo.jpg', {
+    files: [file],
+    galerie: true,
+    fetch: async () => ({ ok: true, blob: async () => new Blob(['vignette']) })
+  });
+  await h.context.voirInbox();
+  const first = h.context.inboxEtat().vignettes.image;
+  assert.ok(first);
+  h.listeners.pagehide();
+  assert.deepEqual(h.revoked, [first]);
+  await h.context.voirInbox();
+  const second = h.context.inboxEtat().vignettes.image;
+  assert.notEqual(second, first);
+  h.context.libererVignettes();
+  assert.deepEqual(h.revoked, [first, second]);
+});
+
+test('une vignette qui arrive après libération est révoquée au lieu d’être recachée', async () => {
+  let resolveBlob;
+  const file = { id: 'late', name: 'late.jpg', mimeType: 'image/jpeg', thumbnailLink: 'https://thumb.test/late' };
+  const h = inboxHarness('late.jpg', {
+    files: [file],
+    galerie: true,
+    fetch: () => ({ ok: true, blob: () => new Promise(resolve => { resolveBlob = resolve; }) })
+  });
+  const pending = h.context.voirInbox();
+  while (!resolveBlob) await new Promise(resolve => setTimeout(resolve, 0));
+  h.context.libererVignettes();
+  resolveBlob(new Blob(['tardive']));
+  await pending;
+  assert.deepEqual(h.revoked, ['blob:1']);
+  assert.deepEqual(Object.keys(h.context.inboxEtat().vignettes), []);
+});
+
+test('un toggle pendant le chargement partage la même vignette en vol', async () => {
+  let resolveBlob;
+  const file = { id: 'shared', name: 'shared.jpg', mimeType: 'image/jpeg', thumbnailLink: 'https://thumb.test/shared' };
+  const h = inboxHarness('shared.jpg', {
+    files: [file],
+    galerie: true,
+    fetch: () => ({ ok: true, blob: () => new Promise(resolve => { resolveBlob = resolve; }) })
+  });
+  const first = h.context.voirInbox();
+  while (!resolveBlob) await new Promise(resolve => setTimeout(resolve, 0));
+  h.elements['inbox-mode'].checked = false;
+  const list = h.context.renderInbox();
+  h.elements['inbox-mode'].checked = true;
+  const gallery = h.context.renderInbox();
+  assert.equal(h.fetches.length, 1);
+  resolveBlob(new Blob(['partagée']));
+  await Promise.all([first, list, gallery]);
+  assert.equal(h.fetches.length, 1);
+  assert.equal(h.context.inboxEtat().vignettes.shared, 'blob:1');
+  assert.deepEqual(h.revoked, []);
+});
+
+test('le chargement des vignettes est limité à trois tâches concurrentes', async () => {
+  const h = inboxHarness('photo.jpg');
+  let active = 0;
+  let maximum = 0;
+  let completed = 0;
+  const tasks = Array.from({ length: 9 }, () => async () => {
+    active++;
+    maximum = Math.max(maximum, active);
+    await new Promise(resolve => setTimeout(resolve, 5));
+    active--;
+    completed++;
+  });
+  await h.context.chargerVignettes(tasks);
+  assert.equal(completed, 9);
+  assert.equal(maximum, 3);
 });
 
 test('le PAT écriture est enregistré puis effacé de la session', () => {
@@ -599,16 +783,19 @@ test('la déconnexion Drive efface les jetons de session et les anciennes clés'
   sessionStorage.setItem('baw_gtok_exp', '123');
   localStorage.setItem('baw_folder', 'folder');
   localStorage.setItem('baw_pat_w', 'legacy-token');
-  const elements = { 'g-état': element() };
+  const elements = { 'g-état': element(), 'inbox-vue': element() };
+  let liberations = 0;
   const context = {
     sessionStorage,
     localStorage,
     gTok: 'test-token',
+    inboxFichiers: [{ id: '1' }],
+    libererVignettes() { liberations++; },
     document: { getElementById: id => elements[id] }
   };
   vm.createContext(context);
   vm.runInContext(`${deconnecterSource}\nthis.deconnecterG=deconnecterG;`, context);
-  const purge = html.match(/\['baw_pat_ro','baw_pat_w','baw_gtok','baw_gtok_exp'\]\.forEach\(k=>localStorage\.removeItem\(k\)\);/)[0];
+  const purge = app.match(/\['baw_pat_ro','baw_pat_w','baw_gtok','baw_gtok_exp'\]\.forEach\(k=>localStorage\.removeItem\(k\)\);/)[0];
   vm.runInContext(purge, context);
   context.deconnecterG();
   assert.equal(context.gTok, null);
@@ -616,21 +803,24 @@ test('la déconnexion Drive efface les jetons de session et les anciennes clés'
   assert.equal(sessionStorage.getItem('baw_gtok_exp'), null);
   assert.equal(localStorage.getItem('baw_folder'), null);
   assert.equal(localStorage.getItem('baw_pat_w'), null);
+  assert.equal(context.inboxFichiers.length, 0);
+  assert.equal(liberations, 1);
+  assert.equal(elements['inbox-vue'].textContent, '');
   assert.match(elements['g-état'].textContent, /déconnecté/);
 });
 
 test('les jetons utilisent sessionStorage et les anciens jetons sont purgés', () => {
   for (const key of ['baw_pat_ro', 'baw_pat_w', 'baw_gtok', 'baw_gtok_exp']) {
-    assert.doesNotMatch(html, new RegExp(`localStorage\\.(?:getItem|setItem)\\('${key}'\\)`));
+    assert.doesNotMatch(app, new RegExp(`localStorage\\.(?:getItem|setItem)\\('${key}'\\)`));
   }
-  assert.match(html, /\['baw_pat_ro','baw_pat_w','baw_gtok','baw_gtok_exp'\]\.forEach\(k=>localStorage\.removeItem\(k\)\)/);
-  assert.match(html, /sessionStorage\.setItem\('baw_pat_w'/);
-  assert.match(html, /sessionStorage\.setItem\('baw_gtok'/);
-  assert.ok(html.indexOf('let gTok=null') < html.indexOf("const gt=sessionStorage.getItem('baw_gtok')"));
+  assert.match(app, /\['baw_pat_ro','baw_pat_w','baw_gtok','baw_gtok_exp'\]\.forEach\(k=>localStorage\.removeItem\(k\)\)/);
+  assert.match(app, /sessionStorage\.setItem\('baw_pat_w'/);
+  assert.match(app, /sessionStorage\.setItem\('baw_gtok'/);
+  assert.ok(app.indexOf('let gTok=null') < app.indexOf("const gt=sessionStorage.getItem('baw_gtok')"));
 });
 
 test('les anciens messages et injections HTML sont supprimés', () => {
-  assert.doesNotMatch(html, /voirPatW|vider la galerie|supprimer de la galerie sans risque|déjà en sécurité/);
-  assert.doesNotMatch(html, /innerHTML=.*x\.name/);
-  assert.doesNotMatch(html, /catch\(err\)\{e\.innerHTML/);
+  assert.doesNotMatch(html + app, /voirPatW|vider la galerie|supprimer de la galerie sans risque|déjà en sécurité/);
+  assert.doesNotMatch(app, /innerHTML=.*x\.name/);
+  assert.doesNotMatch(app, /catch\(err\)\{e\.innerHTML/);
 });

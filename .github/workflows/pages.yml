@@ -20,6 +20,7 @@ jobs:
           node-version: 20
       - run: npm test
       - run: npm run icons
+      - run: node --check app.js
       - run: node --check sw.js
       - name: Verifier les icones PWA
         run: |
@@ -40,7 +41,7 @@ jobs:
       - name: Preparer les assets publics
         run: |
           mkdir -p dist
-          cp index.html sw.js manifest.webmanifest referentiel.json icon.svg icon-192.png icon-512.png icon-maskable.png dist/
+          cp index.html styles.css app.js sw.js manifest.webmanifest referentiel.json icon.svg icon-192.png icon-512.png icon-maskable.png dist/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
