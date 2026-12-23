@@ -36,7 +36,7 @@ a{color:#7fb4d6}
 </head>
 <body>
 <h1>BAW <span>Studio</span></h1>
-<div class="sub">v1.4.4 — nommage normalisé · lot · Drive — Application de l'atelier. Miroir Drive : <a href="https://docs.google.com/document/d/1XEHYs3ch4zQ5wlZ8abAclhmKk1KkejSxSA8cVXO0tSY/edit?usp=drivesdk" target="_blank">Stock de publications</a></div>
+<div class="sub">v1.4.5 — nommage normalisé · lot · Drive — Application de l'atelier. Miroir Drive : <a href="https://docs.google.com/document/d/1XEHYs3ch4zQ5wlZ8abAclhmKk1KkejSxSA8cVXO0tSY/edit?usp=drivesdk" target="_blank">Stock de publications</a></div>
 <div class="banner" id="banner">Mode téléphone : capturez et classez vite (« À classer » au besoin). La fiche part dans l'INBOX Drive ; la session finalise dans Git.</div>
 <nav>
 <button data-t="cap" class="on">Capturer</button>
@@ -96,6 +96,8 @@ a{color:#7fb4d6}
 <label>Connexion Google Drive (une seule fois)</label>
 <div class="sub">Prérequis unique, une fois : sur console.cloud.google.com, créez un projet (gratuit), un « OAuth client ID » de type Application Web, avec l origine exacte de cette appli. Collez l ID ci-dessous. Rien ne va jamais dans le dépôt.</div>
 <input type="password" id="gcid" placeholder="ID client OAuth (….apps.googleusercontent.com)">
+<p id="gcid-état" class="sub"></p>
+<div class="btns"><button class="btn" onclick="voirGcid()">Voir l ID</button></div>
 <div class="btns"><button class="btn" onclick="saveG()">Enregistrer l ID</button><button class="btn red" onclick="connecterG()">Connecter mon Drive</button></div>
 <p id="g-état" class="sub"></p>
 </div>
@@ -111,7 +113,7 @@ a{color:#7fb4d6}
 <p class="sub" style="margin-top:10px">Le compte-rendu (date, appareil, observation) part vers l'atelier par le canal de votre choix : partage direct ou copier-coller dans un message. Il ne quitte pas le téléphone autrement.</p>
 </div>
 </section>
-<footer>Chaque création est signée Broken Arms Workshop · les chiffres annoncés sont toujours réels et mesurés · les visuels générés par IA sont toujours signalés · textes versionnés dans Git, médias sur le Drive · v1.4.4</footer>
+<footer>Chaque création est signée Broken Arms Workshop · les chiffres annoncés sont toujours réels et mesurés · les visuels générés par IA sont toujours signalés · textes versionnés dans Git, médias sur le Drive · v1.4.5</footer>
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',function(m){if(m.data==='baw-reload')location.reload()})}
 const EMBAX={
@@ -145,6 +147,9 @@ function generer(){const t=document.getElementById('p-titre').value,c=document.g
 function copierFiche(){navigator.clipboard.writeText(fiche)}
 function telechargerMediaNomme(){if(!lot.length)return;lot.forEach((m,i)=>{setTimeout(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(m.f);a.download=nomFichier(i);a.click()},i*400)})}
 function telechargerFiche(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([fiche],{type:'text/markdown'}));a.download='baw-pub-'+Date.now()+'.md';a.click()}
+function etatGcid(){const v=document.getElementById('gcid').value.trim();const e=document.getElementById('gcid-état');if(!v){e.textContent='';return}const fin=v.endsWith('.apps.googleusercontent.com');const deco=/^https?:\/\//.test(v);let m='Longueur : '+v.length+' caractères (attendu : environ 70)';if(deco)m+=' — ⚠️ « https:// » en trop au début : à supprimer';m+=fin?' — ✅ suffixe correct':' — ❌ doit finir par .apps.googleusercontent.com';e.innerHTML=deco||!fin?'<span class=err>'+m+'</span>':'<span class=ok>'+m+'</span>'}
+function voirGcid(){const c=document.getElementById('gcid');const b=event.target;const visible=c.type==='text';c.type=visible?'password':'text';b.textContent=visible?'Voir l ID':'Masquer l ID'}
+document.getElementById('gcid').addEventListener('input',etatGcid);etatGcid();
 function getPat(){return localStorage.getItem('baw_pat_ro')||''}
 function savePat(){localStorage.setItem('baw_pat_ro',document.getElementById('pat').value.trim());document.getElementById('pat-état').innerHTML='<span class=ok>Jeton lecture seule enregistré.</span>';vueJeton()}
 function vueJeton(){const p=getPat();const e=document.getElementById('pat-état');if(!p){e.textContent='Aucun jeton enregistré.';return}e.innerHTML='<span class=ok>Jeton lecture seule enregistré : '+p.slice(0,7)+'…'+p.slice(-4)+'</span> (expiration visible sur github.com) · <a href=# style="text-decoration:underline" onclick="effacerJeton();return false">Effacer le jeton</a>'}
