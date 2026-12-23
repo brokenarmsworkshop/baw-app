@@ -10,9 +10,9 @@ d'accueil) et sur PC (menu Démarrer / bureau), sans magasin d'applis.
   Drive intégré).
 - `manifest.webmanifest` : identité de l'appli (nom BAW Studio, couleurs,
   icône).
-- `sw.js` : service worker (cache local, fonctionne hors ligne ; l'API
-  GitHub n'est jamais mise en cache).
-- `icon.svg` : icône (remplaçable par des PNG 192/512 si besoin).
+- `sw.js` : service worker (cache local BAW, fonctionne hors ligne ; API et uploads jamais mis en cache ; mise à jour sur action utilisateur).
+- `icon.svg` : icône vectorielle ; les PNG 192/512/maskable sont versionnés.
+- `scripts/generate_icons.py` : régénère les PNG sans dépendance (`npm run icons`).
 
 ## Déploiement (au choix, par le propriétaire)
 1. **GitHub Pages** : créer un dépôt public `baw-app` (2 clics, contenu
