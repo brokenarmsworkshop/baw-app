@@ -1,13 +1,18 @@
-# BAW Studio
+# BAW Studio — application installable (PWA)
 
-Application de l'atelier Broken Arms Workshop : capture, fiche PUB, stock
-en direct. Installable sur téléphone et PC (PWA) : ouvrir l'URL puis
-« Installer l'application ».
+Outil seul, public : aucune donnée, aucun secret. Le jeton lecture
+seule éventuel reste dans le navigateur de l'appareil. Source
+versionnée dans baw-com/50_TOOL/baw-app (dépôt privé).
 
-- Ce dépôt public contient uniquement l'outil : aucune donnée, aucun
-  secret, aucune publication.
-- Les jetons et identifiants de connexion restent dans le navigateur de
-  chaque appareil.
-- L'écriture du stock Git reste réservée à la session (gouvernance BAW).
+## Installer sur Android
+Ouvrir https://brokenarmsworkshop.github.io/baw-app/ dans Chrome →
+bandeau « Installer l'application » (ou menu Chrome → Installer).
+L'icône BAW apparaît sur l'écran d'accueil.
 
-Identité : l'icône B! (B fragmenté) — maître sur le Drive BAW.
+## Installer sur PC
+Ouvrir la même URL dans Chrome/Edge → icône d'installation dans la
+barre d'adresse.
+
+## Déploiement
+Automatique à chaque push sur main (workflow Pages). Pages doit
+être activé une fois : Réglages → Pages → Source : GitHub Actions.

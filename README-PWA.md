@@ -1,0 +1,35 @@
+# BAW Studio — PWA installable
+
+Paquet d'application installable (PWA) : après déploiement sur une URL
+HTTPS, l'application s'installe avec son icône sur Android (écran
+d'accueil) et sur PC (menu Démarrer / bureau), sans magasin d'applis.
+
+## Fichiers
+- `index.html` : l'application (mêmes fonctions que baw-capture.html :
+  capture, fiche PUB, stock en direct lecture seule optionnelle, miroir
+  Drive intégré).
+- `manifest.webmanifest` : identité de l'appli (nom BAW Studio, couleurs,
+  icône).
+- `sw.js` : service worker (cache local, fonctionne hors ligne ; l'API
+  GitHub n'est jamais mise en cache).
+- `icon.svg` : icône (remplaçable par des PNG 192/512 si besoin).
+
+## Déploiement (au choix, par le propriétaire)
+1. **GitHub Pages** : créer un dépôt public `baw-app` (2 clics, contenu
+   public : uniquement l'outil, aucune donnée privée, aucun secret),
+   y copier ces fichiers, activer Pages. URL obtenue.
+2. **Hébergement du site BAW** : téléverser le dossier vers
+   brokenarmsworkshop.com/app/ via le gestionnaire de fichiers de
+   l'hébergeur.
+
+## Installation
+- Android (Chrome) : ouvrir l'URL → bandeau ou menu → « Installer
+  l'application ». L'icône BAW apparaît sur l'écran d'accueil.
+- PC (Chrome/Edge/Firefox) : ouvrir l'URL → icône d'installation dans la
+  barre d'adresse. L'appli s'ouvre dans sa fenêtre, depuis le menu
+  Démarrer.
+
+## Sécurité
+L'URL publique ne expose QUE l'outil (aucune donnée, aucun secret ; le
+jeton lecture seule éventuel reste dans le navigateur de l'appareil).
+L'écriture Git reste réservée à la session.
