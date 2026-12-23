@@ -36,7 +36,7 @@ a{color:#7fb4d6}
 </head>
 <body>
 <h1>BAW <span>Studio</span></h1>
-<div class="sub">v1.4.2 — nommage normalisé · lot · Drive — Application de l'atelier. Miroir Drive : <a href="https://docs.google.com/document/d/1XEHYs3ch4zQ5wlZ8abAclhmKk1KkejSxSA8cVXO0tSY/edit?usp=drivesdk" target="_blank">Stock de publications</a></div>
+<div class="sub">v1.4.3 — nommage normalisé · lot · Drive — Application de l'atelier. Miroir Drive : <a href="https://docs.google.com/document/d/1XEHYs3ch4zQ5wlZ8abAclhmKk1KkejSxSA8cVXO0tSY/edit?usp=drivesdk" target="_blank">Stock de publications</a></div>
 <div class="banner" id="banner">Mode téléphone : capturez et classez vite (« À classer » au besoin). La fiche part dans l'INBOX Drive ; la session finalise dans Git.</div>
 <nav>
 <button data-t="cap" class="on">Capturer</button>
@@ -110,7 +110,7 @@ a{color:#7fb4d6}
 <p class="sub" style="margin-top:10px">Le compte-rendu (date, appareil, observation) part vers l'atelier par le canal de votre choix : partage direct ou copier-coller dans un message. Il ne quitte pas le téléphone autrement.</p>
 </div>
 </section>
-<footer>Chaque création est signée Broken Arms Workshop · les chiffres annoncés sont toujours réels et mesurés · les visuels générés par IA sont toujours signalés · textes versionnés dans Git, médias sur le Drive · v1.4.2</footer>
+<footer>Chaque création est signée Broken Arms Workshop · les chiffres annoncés sont toujours réels et mesurés · les visuels générés par IA sont toujours signalés · textes versionnés dans Git, médias sur le Drive · v1.4.3</footer>
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',function(m){if(m.data==='baw-reload')location.reload()})}
 const EMBAX={
@@ -145,8 +145,10 @@ function copierFiche(){navigator.clipboard.writeText(fiche)}
 function telechargerMediaNomme(){if(!lot.length)return;lot.forEach((m,i)=>{setTimeout(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(m.f);a.download=nomFichier(i);a.click()},i*400)})}
 function telechargerFiche(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([fiche],{type:'text/markdown'}));a.download='baw-pub-'+Date.now()+'.md';a.click()}
 function getPat(){return localStorage.getItem('baw_pat_ro')||''}
-function savePat(){localStorage.setItem('baw_pat_ro',document.getElementById('pat').value.trim());document.getElementById('pat-état').innerHTML='<span class=ok>Jeton lecture seule enregistré.</span>'}
-if(getPat())document.getElementById('pat-état').textContent='Un jeton lecture seule est déjà enregistré localement.';
+function savePat(){localStorage.setItem('baw_pat_ro',document.getElementById('pat').value.trim());document.getElementById('pat-état').innerHTML='<span class=ok>Jeton lecture seule enregistré.</span>';vueJeton()}
+function vueJeton(){const p=getPat();const e=document.getElementById('pat-état');if(!p){e.textContent='Aucun jeton enregistré.';return}e.innerHTML='<span class=ok>Jeton lecture seule enregistré : '+p.slice(0,7)+'…'+p.slice(-4)+'</span> (expiration visible sur github.com) · <a href=# style="text-decoration:underline" onclick="effacerJeton();return false">Effacer le jeton</a>'}
+function effacerJeton(){localStorage.removeItem('baw_pat_ro');vueJeton()}
+if(getPat())vueJeton();
 async function chargerStock(){if(!getPat()){document.getElementById('stock-view').innerHTML='<span class=err>Jeton lecture seule requis (Réglages), ou ouvrez le miroir Drive en haut.</span>';return}try{const r=await fetch('https://api.github.com/repos/brokenarmsworkshop/baw-com/contents/40_SOCIAL/STOCK-PUBLICATIONS.md?ref=main',{headers:{Authorization:'Bearer '+getPat(),Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error('GitHub '+r.status);const d=await r.json();const bin=atob(d.content.replace(/\n/g,''));const oct=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)oct[i]=bin.charCodeAt(i);document.getElementById('stock-view').textContent=new TextDecoder('utf-8').decode(oct);document.getElementById('stock-info').textContent='Stock Git chargé (40_SOCIAL, branche main).'}catch(e){document.getElementById('stock-view').innerHTML='<span class=err>'+e.message+'</span>'}}
 
 let gTok=null;

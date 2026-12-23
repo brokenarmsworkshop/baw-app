@@ -1,5 +1,5 @@
 // Service worker BAW Studio : réseau d'abord pour les pages, repli cache hors ligne.
-const CACHE = 'baw-studio-v1.4.2';
+const CACHE = 'baw-studio-v1.4.3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './referentiel.json'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
