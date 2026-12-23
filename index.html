@@ -89,7 +89,7 @@ a{color:#7fb4d6}
 </section>
 <section id="s-obs" hidden>
 <div class="card">
-<label>Votre prénom (testeur)</label>
+<label>Testeur (mémorisé sur cet appareil)</label>
 <input id="obs-qui" placeholder="Prénom">
 <label>Votre observation (bug, incompréhension, idée, besoin)</label>
 <textarea id="obs-txt" rows="5" placeholder="Ce qui s'est passé, ce qui manque, ce qui serait mieux…"></textarea>
@@ -111,8 +111,9 @@ const sel={u:'À classer',g:'À classer',t:'Coulisses',e:'À classer',j:[]};
 let fiche='',mediaName=null;
 if(window.innerWidth<700){document.getElementById('banner').style.display='block'}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');['cap','stock','regl','obs'].forEach(t=>document.getElementById('s-'+t).hidden=(b.dataset.t!==t))});
-function compteRenduObs(){const qui=(document.getElementById('obs-qui').value||'non précisé').trim();const txt=(document.getElementById('obs-txt').value||'').trim();if(!txt)return '';const d=new Date();const p=n=>String(n).padStart(2,'0');return 'OBSERVATION TEST — BAW Studio\n'+'Testeur : '+qui+'\n'+'Date : '+p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())+'\n'+'Appareil : '+navigator.userAgent.slice(0,140)+'\n\n'+txt}
+function compteRenduObs(){const q=document.getElementById('obs-qui');if(q&&q.value.trim())localStorage.setItem('baw_testeur',q.value.trim());const qui=(localStorage.getItem('baw_testeur')||'non précisé');const txt=(document.getElementById('obs-txt').value||'').trim();if(!txt)return '';const d=new Date();const p=n=>String(n).padStart(2,'0');return 'OBSERVATION TEST — BAW Studio\n'+'Testeur : '+qui+'\n'+'Date : '+p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())+'\n'+'Appareil : '+navigator.userAgent.slice(0,140)+'\n\n'+txt}
 document.getElementById('obs-copier').onclick=function(){const r=compteRenduObs();const e=document.getElementById('obs-état');if(!r){e.textContent='Écrivez d\'abord votre observation.';return}navigator.clipboard.writeText(r).then(()=>{e.textContent='Compte-rendu copié ✓ Collez-le dans le message à l\'atelier.'}).catch(()=>{e.textContent='Copie impossible sur cet appareil : sélectionnez le texte à la main.'})};
+try{const q=document.getElementById('obs-qui');if(q)q.value=localStorage.getItem('baw_testeur')||''}catch(e){}
 document.getElementById('obs-partager').onclick=function(){const r=compteRenduObs();const e=document.getElementById('obs-état');if(!r){e.textContent='Écrivez d\'abord votre observation.';return}if(navigator.share){navigator.share({title:'Observation BAW Studio',text:r}).catch(()=>{})}else{navigator.clipboard.writeText(r).then(()=>{e.textContent='Partage indisponible : compte-rendu copié, collez-le dans un message.'})}};
 function chips(id,ax,multi){const c=document.getElementById(id);c.innerHTML='';AX[ax].forEach(([lb,col])=>{const b=document.createElement('button');b.className='chip'+((multi?sel[ax].includes(lb):sel[ax]===lb)?' on':'');b.textContent=lb;b.onclick=()=>{if(multi){const i=sel[ax].indexOf(lb);i>=0?sel[ax].splice(i,1):sel[ax].push(lb)}else{sel[ax]=lb}chips(id,ax,multi)};if(!multi&&sel[ax]===lb){b.style.background=col}c.appendChild(b)})}
 chips('chips-u','u');chips('chips-g','g');chips('chips-t','t');chips('chips-e','e');chips('chips-j','j',true);
