@@ -36,7 +36,7 @@ a{color:#7fb4d6}
 </head>
 <body>
 <h1>BAW <span>Studio</span></h1>
-<div class="sub">v1.4.3 — nommage normalisé · lot · Drive — Application de l'atelier. Miroir Drive : <a href="https://docs.google.com/document/d/1XEHYs3ch4zQ5wlZ8abAclhmKk1KkejSxSA8cVXO0tSY/edit?usp=drivesdk" target="_blank">Stock de publications</a></div>
+<div class="sub">v1.4.4 — nommage normalisé · lot · Drive — Application de l'atelier. Miroir Drive : <a href="https://docs.google.com/document/d/1XEHYs3ch4zQ5wlZ8abAclhmKk1KkejSxSA8cVXO0tSY/edit?usp=drivesdk" target="_blank">Stock de publications</a></div>
 <div class="banner" id="banner">Mode téléphone : capturez et classez vite (« À classer » au besoin). La fiche part dans l'INBOX Drive ; la session finalise dans Git.</div>
 <nav>
 <button data-t="cap" class="on">Capturer</button>
@@ -87,7 +87,8 @@ a{color:#7fb4d6}
 <div class="card">
 <label>Jeton GitHub lecture seule (optionnel, fine-grained, dépôt baw-com, Contents: Read only)</label>
 <input type="password" id="pat" placeholder="github_pat_… (lecture seule)">
-<div class="btns"><button class="btn red" onclick="savePat()">Enregistrer localement</button></div>
+<div class="btns"><button class="btn red" onclick="savePat()">Enregistrer localement</button>
+<button class="btn" onclick="testerJeton()">Tester le jeton</button></div>
 <p class="sub" style="margin-top:10px">Ce jeton ne permet AUCUNE écriture. L'écriture dans Git est réservée à la session. Création : github.com → Settings → Developer settings → Fine-grained tokens → Contents: Read only, dépôt baw-com. Jamais dans le dépôt.</p>
 <p id="pat-état" class="sub"></p>
 </div>
@@ -110,7 +111,7 @@ a{color:#7fb4d6}
 <p class="sub" style="margin-top:10px">Le compte-rendu (date, appareil, observation) part vers l'atelier par le canal de votre choix : partage direct ou copier-coller dans un message. Il ne quitte pas le téléphone autrement.</p>
 </div>
 </section>
-<footer>Chaque création est signée Broken Arms Workshop · les chiffres annoncés sont toujours réels et mesurés · les visuels générés par IA sont toujours signalés · textes versionnés dans Git, médias sur le Drive · v1.4.3</footer>
+<footer>Chaque création est signée Broken Arms Workshop · les chiffres annoncés sont toujours réels et mesurés · les visuels générés par IA sont toujours signalés · textes versionnés dans Git, médias sur le Drive · v1.4.4</footer>
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('message',function(m){if(m.data==='baw-reload')location.reload()})}
 const EMBAX={
@@ -148,6 +149,7 @@ function getPat(){return localStorage.getItem('baw_pat_ro')||''}
 function savePat(){localStorage.setItem('baw_pat_ro',document.getElementById('pat').value.trim());document.getElementById('pat-état').innerHTML='<span class=ok>Jeton lecture seule enregistré.</span>';vueJeton()}
 function vueJeton(){const p=getPat();const e=document.getElementById('pat-état');if(!p){e.textContent='Aucun jeton enregistré.';return}e.innerHTML='<span class=ok>Jeton lecture seule enregistré : '+p.slice(0,7)+'…'+p.slice(-4)+'</span> (expiration visible sur github.com) · <a href=# style="text-decoration:underline" onclick="effacerJeton();return false">Effacer le jeton</a>'}
 function effacerJeton(){localStorage.removeItem('baw_pat_ro');vueJeton()}
+async function testerJeton(){const e=document.getElementById('pat-état');const p=getPat();if(!p){e.textContent='Saisissez et enregistrez d abord le jeton.';return}e.textContent='Test en cours…';try{const r=await fetch('https://api.github.com/repos/brokenarmsworkshop/baw-com/contents/40_SOCIAL',{headers:{Authorization:'Bearer '+p,Accept:'application/vnd.github+json'}});if(r.ok){e.innerHTML='<span class=ok>Jeton valide ✓ — lecture du dépôt confirmée.</span>';return}if(r.status===401){e.innerHTML='<span class=err>Jeton refusé (401) : expiré ou révoqué, générez-en un nouveau sur github.com.</span>';return}if(r.status===404){e.innerHTML='<span class=err>Jeton accepté mais accès refusé au dépôt (404) : vérifiez qu il cible bien baw-com avec Contents: Read only.</span>';return}e.innerHTML='<span class=err>Réponse inattendue : '+r.status+'.</span>'}catch(err){e.innerHTML='<span class=err>Pas de connexion à github.com : réessayez en ligne.</span>'}}
 if(getPat())vueJeton();
 async function chargerStock(){if(!getPat()){document.getElementById('stock-view').innerHTML='<span class=err>Jeton lecture seule requis (Réglages), ou ouvrez le miroir Drive en haut.</span>';return}try{const r=await fetch('https://api.github.com/repos/brokenarmsworkshop/baw-com/contents/40_SOCIAL/STOCK-PUBLICATIONS.md?ref=main',{headers:{Authorization:'Bearer '+getPat(),Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error('GitHub '+r.status);const d=await r.json();const bin=atob(d.content.replace(/\n/g,''));const oct=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)oct[i]=bin.charCodeAt(i);document.getElementById('stock-view').textContent=new TextDecoder('utf-8').decode(oct);document.getElementById('stock-info').textContent='Stock Git chargé (40_SOCIAL, branche main).'}catch(e){document.getElementById('stock-view').innerHTML='<span class=err>'+e.message+'</span>'}}
 
