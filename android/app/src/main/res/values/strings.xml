@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">BAW Studio POC</string>
+    <string name="poc_description">Inventaire local en lecture seule — mesures réelles, aucune estimation de gain.</string>
+    <string name="refresh_measurements">Actualiser les mesures</string>
+    <string name="measuring">Mesure en cours…</string>
+    <string name="measure_error">Mesure impossible : %1$s</string>
+    <string name="inventory_error">Inventaire impossible : %1$s</string>
+    <string name="storage_unavailable">Mesures de stockage indisponibles.</string>
+    <string name="permission_required">Autorisation de lecture des médias requise pour inventorier la galerie. Les mesures de stockage restent disponibles.</string>
+    <string name="permission_denied">Autorisation refusée. Vous pouvez la modifier dans les réglages Android.</string>
+    <string name="images_label">Images</string>
+    <string name="videos_label">Vidéos</string>
+    <string name="collection_format">%1$s : %2$d (%3$s)</string>
+    <string name="collection_unavailable">%1$s : indisponible</string>
+    <string name="total_measured_format">Total mesuré : %1$d médias (%2$s)</string>
+    <string name="partial_access">Accès partiel : seuls les médias autorisés sont comptés.</string>
+    <string name="unknown_sizes">Taille inconnue pour %1$d média(x) ; le total d’octets est partiel.</string>
+    <string name="unknown_size_suffix"> — taille inconnue pour %1$d média(x)</string>
+    <string name="inventory_unavailable">Une partie de l’inventaire est indisponible ; les valeurs affichées ne représentent pas nécessairement toute la galerie.</string>
+    <string name="select_media">Sélectionner des médias à hasher</string>
+    <string name="hash_idle">Sélectionnez explicitement un ou plusieurs médias pour calculer leur SHA-256.</string>
+    <string name="hashing_count">Calcul SHA-256 de %1$d média(x)…</string>
+    <string name="hash_item_format">%1$s\n%2$s — SHA-256 : %3$s</string>
+    <string name="hash_item_error">%1$s : hash impossible (%2$s)</string>
+    <string name="media_number">Média %1$d</string>
+    <string name="selection_truncated">Sélection limitée aux %1$d premiers médias.</string>
+    <string name="unnamed_media">Média sans nom</string>
+    <string name="privacy_notice">Lecture seule : aucun fichier n’est modifié, supprimé ou envoyé. Aucun hash automatique de toute la galerie et aucune permission réseau.</string>
+</resources>
