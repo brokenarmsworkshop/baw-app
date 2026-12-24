@@ -281,10 +281,13 @@ test('les icônes PWA sont présentes, valides et cohérentes avec le manifeste'
   assert.equal(manifest.orientation, 'any');
 });
 
-test('un seul workflow Pages teste et déploie les assets validés', () => {
+test('les workflows Pages et Android POC sont présents et Pages déploie les assets validés', () => {
   const directory = path.join(root, '.github', 'workflows');
   const files = fs.readdirSync(directory).filter(file => file.endsWith('.yml'));
-  assert.deepEqual(files, ['pages.yml']);
+  assert.deepEqual(files, ['android-poc.yml', 'pages.yml']);
+  const androidWorkflow = fs.readFileSync(path.join(directory, 'android-poc.yml'), 'utf8');
+  assert.match(androidWorkflow, /gradle --no-daemon testDebugUnitTest lintDebug assembleDebug/);
+  assert.match(androidWorkflow, /python3 tools\/check_poc_scope\.py/);
   const workflow = fs.readFileSync(path.join(directory, 'pages.yml'), 'utf8');
   assert.match(workflow, /pull_request:/);
   assert.match(workflow, /npm test/);

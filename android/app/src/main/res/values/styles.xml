@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.BAWStudioPoc" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorAccent">#1A1A2E</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorBackground">#F5F5F7</item>
+    </style>
+</resources>
