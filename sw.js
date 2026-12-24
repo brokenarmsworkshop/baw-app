@@ -1,6 +1,6 @@
 const PREFIX = 'baw-studio-';
-const CACHE = PREFIX + 'v1.5.18';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable.png', './referentiel.json'];
+const CACHE = PREFIX + 'v1.5.19';
+const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable.png', './referentiel.json'];
 
 async function precache() {
   const cache = await caches.open(CACHE);

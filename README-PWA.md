@@ -5,9 +5,11 @@ HTTPS, l'application s'installe avec son icône sur Android (écran
 d'accueil) et sur PC (menu Démarrer / bureau), sans magasin d'applis.
 
 ## Fichiers
-- `index.html` : l'application (mêmes fonctions que baw-capture.html :
-  capture, fiche PUB, stock en direct lecture seule optionnelle, miroir
-  Drive intégré).
+- `index.html` : structure de l'application (capture, fiche PUB, stock en
+  direct lecture seule optionnelle, miroir Drive intégré).
+- `styles.css` : styles et focus visible.
+- `app.js` : logique de l'application, uploads resumables et référentiel.
+- `referentiel.json` : axes et liens de pastilles validés au chargement.
 - `manifest.webmanifest` : identité de l'appli (nom BAW Studio, couleurs,
   icône).
 - `sw.js` : service worker (cache local BAW, fonctionne hors ligne ; API et uploads jamais mis en cache ; mise à jour sur action utilisateur).

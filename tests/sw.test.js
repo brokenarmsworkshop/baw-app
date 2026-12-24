@@ -106,17 +106,19 @@ test('install précharge tous les assets avec cache reload', async () => {
     return response(true, asset);
   });
   await waitUntil(h.listeners.install);
-  assert.equal(calls.length, 8);
+  assert.equal(calls.length, 10);
   assert.ok(calls.every(call => call.options.cache === 'reload'));
   assert.equal(h.skipped(), true);
   assert.equal(h.store.has('./icon-192.png'), true);
   assert.equal(h.store.has('./icon-maskable.png'), true);
+  assert.equal(h.store.has('./app.js'), true);
+  assert.equal(h.store.has('./styles.css'), true);
 });
 
 test('activate supprime uniquement les anciens caches BAW et annonce la mise à jour', async () => {
   const h = harness();
   await waitUntil(h.listeners.activate);
-  assert.deepEqual(h.deleted, ['baw-studio-old']);
+  assert.deepEqual(h.deleted, ['baw-studio-old', 'baw-studio-v1.5.18']);
   assert.equal(h.names.has('other-app'), true);
   assert.equal(h.claimed(), true);
   assert.deepEqual(h.messages, ['baw-update']);
